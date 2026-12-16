@@ -20,7 +20,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "bun test tests",
-    "e2e": "playwright test",
+    "e2e": "node scripts/integration.mjs",
     "audit": "bun audit --audit-level=high",
     "doppler:setup": "doppler setup --project next-starter-template --config development --no-interactive",
     "doppler:import:vercel": "node scripts/doppler-import-from-vercel.mjs",
@@ -38,7 +38,8 @@
     "check:public": "node scripts/check-public.mjs",
     "onboard": "node scripts/onboard.mjs",
     "verify": "node scripts/verify.mjs",
-    "test:order": "node scripts/test-order.mjs"
+    "test:order": "node scripts/test-order.mjs",
+    "preview:db": "node scripts/neon-preview.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test"
 
-const email = (process.env.SEED_ADMIN_EMAIL || "admin@example.com").trim().toLowerCase()
-const password = process.env.SEED_ADMIN_PASSWORD || "changeme-admin-password"
+const email = process.env.SEED_ADMIN_EMAIL!
+const password = process.env.SEED_ADMIN_PASSWORD!
 
-test("seed admin login then CMS publish is public", async ({ page }) => {
+test("seed admin login then CMS publish is public", async ({ page, request }) => {
   const stamp = Date.now()
   const title = `e2e-smoke-${stamp}`
   const routePath = `/${title}`
@@ -28,7 +28,10 @@ test("seed admin login then CMS publish is public", async ({ page }) => {
     return response.url().includes("/api/admin/cms") && response.request().method() === "POST"
   })
   await page.getByRole("button", { name: "Create draft" }).click()
-  expect((await created).ok(), "create draft").toBeTruthy()
+  const response = await created
+  expect(response.ok(), "create draft").toBeTruthy()
+  const { id } = await response.json()
+  expect((await request.get(routePath)).status()).toBe(404)
 
   const row = page.locator("li").filter({ hasText: title })
   await expect(row).toContainText("draft")
@@ -42,7 +45,12 @@ test("seed admin login then CMS publish is public", async ({ page }) => {
   expect((await published).ok(), "publish").toBeTruthy()
   await expect(page.getByText("Saved (published)")).toBeVisible()
 
-  const publicResponse = await page.request.get(routePath)
+  const publicResponse = await request.get(routePath)
   expect(publicResponse.status(), `GET ${routePath}`).toBe(200)
   expect(await publicResponse.text()).toContain(title)
+  const endpoint = `/api/admin/cms/${id}`
+  expect((await request.get(endpoint)).ok()).toBe(false)
+  expect((await page.request.patch(endpoint, { data: { status: "draft" } })).ok()).toBe(true)
+  expect((await page.request.delete(endpoint)).ok()).toBe(true)
+  expect((await request.get(routePath)).status()).toBe(404)
 })

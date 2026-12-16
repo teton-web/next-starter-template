@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs"
-import { and, eq, sql } from "drizzle-orm"
+import { bootstrapSettings } from "@/lib/db/bootstrap"
+import { eq, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { accounts, featureFlags, locales, users } from "@/lib/db/schema"
 import { FLAG_CATALOG, PLATFORM_FLAG_KEYS } from "@/lib/flags/catalog"
@@ -54,99 +55,41 @@ async function seedDefaultLocale() {
   console.log("Created default locale en")
 }
 
-async function ensureCredentialAccount(userId: string, hashedPassword: string) {
-  const credential = await db
-    .select({ id: accounts.id })
-    .from(accounts)
-    .where(and(eq(accounts.userId, userId), eq(accounts.providerId, "credential")))
-    .limit(1)
-
-  if (credential[0]) {
-    return false
-  }
-
-  await db.insert(accounts).values({
-    id: crypto.randomUUID(),
-    userId,
-    issuer: "local:credential",
-    accountId: userId,
-    providerId: "credential",
-    password: hashedPassword,
-  })
-  return true
-}
 
 async function main() {
-  const email = (process.env.SEED_ADMIN_EMAIL || "admin@example.com").trim().toLowerCase()
-  const password = process.env.SEED_ADMIN_PASSWORD || "changeme-admin-password"
-  const name = process.env.SEED_ADMIN_NAME || "Admin"
-
-  if (!process.env.DATABASE_URL && !process.env.NEON_DATABASE_URL) {
-    console.error("DATABASE_URL is required to seed an admin user.")
-    process.exit(1)
-  }
-
-  const existing = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(sql`lower(${users.email}) = ${email}`)
-    .limit(1)
-
+  const { email, password, name, mustChangePassword } = bootstrapSettings(process.env)
   const hashedPassword = await bcrypt.hash(password, 10)
-
-  if (existing[0]) {
-    await db
-      .update(users)
-      .set({
-        capabilities: ["admin"],
-        deletedAt: null,
-        emailVerified: true,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, existing[0].id))
-    const createdCredential = await ensureCredentialAccount(existing[0].id, hashedPassword)
-    if (createdCredential) {
-      await db
-        .update(users)
-        .set({
-          mustChangePassword: true,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, existing[0].id))
-    }
-    console.log(`Admin user already exists (${email}); capabilities set to admin.`)
-  } else {
+  const created = await db.transaction(async (tx) => {
+    const [existing] = await tx.select({ id: users.id }).from(users)
+      .where(sql`lower(${users.email}) = ${email}`).limit(1)
+    if (existing) return false
     const userId = crypto.randomUUID()
-    await db.insert(users).values({
+    const [inserted] = await tx.insert(users).values({
       id: userId,
       email,
       name,
       emailVerified: true,
       capabilities: ["admin"],
-      mustChangePassword: true,
+      mustChangePassword,
+    }).onConflictDoNothing({ target: users.email }).returning({ id: users.id })
+    if (!inserted) return false
+    await tx.insert(accounts).values({
+      id: crypto.randomUUID(),
+      userId,
+      issuer: "local:credential",
+      accountId: userId,
+      providerId: "credential",
+      password: hashedPassword,
     })
-    await ensureCredentialAccount(userId, hashedPassword)
-
-    console.log(`Created admin user ${email}. Change the password after first login.`)
-  }
-
-  // CI/e2e: skip the first-login gate so the smoke spec can publish CMS.
-  if (process.env.SEED_ADMIN_MUST_CHANGE_PASSWORD?.trim().toLowerCase() === "false") {
-    await db
-      .update(users)
-      .set({
-        mustChangePassword: false,
-        updatedAt: new Date(),
-      })
-      .where(sql`lower(${users.email}) = ${email}`)
-    console.log("SEED_ADMIN_MUST_CHANGE_PASSWORD=false; first-login password change skipped.")
-  }
-
+    return true
+  })
+  console.log(created ? "Created bootstrap admin." : "Account already exists. No account changes made.")
   await seedDefaultLocale()
   await seedPlatformFeatureFlags()
 }
 
 main().catch((error) => {
-  console.error(error)
-  process.exit(1)
+  console.error(error instanceof Error && /^(Set SEED_ADMIN|First-login|DATABASE_URL is required)/.test(error.message)
+    ? error.message : "Seeding failed. Check the selected database and applied migrations.")
+  process.exitCode = 1
 })

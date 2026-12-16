@@ -1,3 +1,4 @@
+import { migrationConnection } from "./lib/db/connection-pure"
 import { defineConfig } from "drizzle-kit"
 
 export default defineConfig({
@@ -5,7 +6,7 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL || process.env.NEON_DATABASE_URL!,
+    url: migrationConnection(process.env),
   },
   verbose: true,
   strict: true,

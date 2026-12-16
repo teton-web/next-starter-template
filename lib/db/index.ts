@@ -9,7 +9,7 @@ const connectionString = process.env.DATABASE_URL || process.env.NEON_DATABASE_U
 
 function createDb() {
   if (isLocalTcpPostgresUrl(connectionString)) {
-    return drizzlePg(new PgPool({ connectionString }), { schema })
+    return drizzlePg(new PgPool({ connectionString, allowExitOnIdle: true }), { schema })
   }
   return drizzleNeon(new NeonPool({ connectionString }), { schema })
 }

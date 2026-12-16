@@ -5,7 +5,8 @@ import { users } from "./users"
 export const accounts = pgTable("accounts", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  issuer: text("issuer").notNull(),
+  // Preserve existing issuer values while allowing provider-based account inserts.
+  issuer: text("issuer"),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
   accessToken: text("access_token"),
@@ -19,7 +20,7 @@ export const accounts = pgTable("accounts", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => ({
   userIdIdx: index("idx_accounts_user_id").on(table.userId),
-  issuerAccountIdx: uniqueIndex("idx_accounts_issuer_account").on(table.issuer, table.accountId),
+  providerAccountIdx: uniqueIndex("idx_accounts_provider_account").on(table.providerId, table.accountId),
 }))
 
 export const accountsRelations = relations(accounts, ({ one }) => ({

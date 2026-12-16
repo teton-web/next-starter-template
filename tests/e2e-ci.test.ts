@@ -15,7 +15,7 @@ describe("Playwright smoke wiring", () => {
       devDependencies: Record<string, string>
       dependencies: Record<string, string>
     }
-    expect(pkg.scripts.e2e).toBe("playwright test")
+    expect(pkg.scripts.e2e).toBe("node scripts/integration.mjs")
     expect(pkg.scripts.test).toBe("bun test tests")
     const bunfig = read("bunfig.toml")
     expect(bunfig).toContain('root = "tests"')
@@ -28,11 +28,13 @@ describe("Playwright smoke wiring", () => {
   test("playwright config is chromium-only and prefers build+start", () => {
     const config = read("playwright.config.ts")
     expect(config).toContain('testDir: "./e2e"')
-    expect(config).toContain('testMatch: "auth-cms.spec.ts"')
+    expect(config).toContain('testMatch: "**/*.spec.ts"')
     expect(config).toContain('name: "chromium"')
     expect(config).not.toContain("firefox")
     expect(config).not.toContain("webkit")
-    expect(config).toContain("bun run build && bun run start")
+    expect(config).toContain("reuseExistingServer: false")
+    expect(config).toContain("DISPOSABLE_TEST_DIR")
+    expect(read("scripts/integration.mjs")).toContain('["run", "build"]')
     expect(config).toContain("bun run start")
   })
 
@@ -47,6 +49,9 @@ describe("Playwright smoke wiring", () => {
     expect(spec).toContain("Create draft")
     expect(spec).toContain('name: "Publish", exact: true')
     expect(spec).toContain("SEED_ADMIN_MUST_CHANGE_PASSWORD")
+    expect(spec).toContain("request.get(routePath)")
+    expect(spec).not.toContain("page.request.get(routePath)")
+    expect(spec).toContain("page.request.delete(endpoint)")
     expect(spec).toContain("publicResponse.status()")
     expect(spec).toContain("toBe(200)")
   })

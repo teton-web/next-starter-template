@@ -278,6 +278,18 @@ describe("database migrations policy", () => {
     expect(index).toContain('from "./waitlist-entries"')
   })
 
+  test("disposable runner refuses user-selected endpoints before it starts PostgreSQL", () => {
+    for (const key of ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "NEON_DATABASE_URL", "PGHOST", "PLAYWRIGHT_BASE_URL", "PORT"]) {
+      const spawned = spawnSync("node", ["scripts/integration.mjs"], {
+        cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, [key]: "example.test" },
+      })
+      expect(spawned.status).toBe(1)
+      expect(spawned.stderr).toContain("Remove database and browser overrides")
+      expect(spawned.stderr).not.toContain("example.test")
+      expect(spawned.stdout).not.toContain("Initialize")
+    }
+  })
+
   test("migration policy doc exists", () => {
     expect(existsSync(join(root, "docs/DATABASE_MIGRATIONS.md"))).toBe(true)
     expect(read("docs/DATABASE_MIGRATIONS.md")).toMatch(/never use.*push|Do not use.*push/i)

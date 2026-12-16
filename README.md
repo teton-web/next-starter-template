@@ -48,7 +48,7 @@ bun run db:seed
 ```
 
 1. `bun run db:migrate` on an empty Neon database. Never `db:push` / `db:push:force` ([docs/DATABASE_MIGRATIONS.md](docs/DATABASE_MIGRATIONS.md)).
-2. `bun run db:seed` (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`; defaults `admin@example.com` / `changeme-admin-password`).
+2. `bun run db:seed` with an explicit `SEED_ADMIN_EMAIL` and unique `SEED_ADMIN_PASSWORD`. A second run leaves existing accounts unchanged. See [bootstrap and migration policy](docs/DATABASE_MIGRATIONS.md).
 3. Sign in at `/login` and **change the seed password** (seed users start with `mustChangePassword`).
 4. Import the repo in Vercel. Sync Doppler configs to Preview/Production, then run `db:migrate` against those databases before (or immediately after) deploy.
 5. At `/admin/features`, enable **only** the optional flags this site needs. Platform modules stay on; optional flags default off.

@@ -1,0 +1,115 @@
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { randomBytes } from "node:crypto"
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { createServer } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { Client } from "pg"
+import { migrate } from "drizzle-orm/node-postgres/migrator"
+import { drizzle } from "drizzle-orm/node-postgres"
+import { sandbox, step, syntheticEnv } from "./verification.mjs"
+
+const host = "127.0.0.1"
+const random = () => randomBytes(24).toString("hex")
+
+async function unusedPort() {
+  const server = createServer()
+  return new Promise((resolve, reject) => {
+    server.once("error", reject)
+    server.listen(0, host, () => {
+      const { port } = server.address()
+      server.close(() => resolve(port))
+    })
+  })
+}
+
+async function rehearse(client, cwd, env, temporary) {
+  const journal = JSON.parse(readFileSync(join(cwd, "drizzle/meta/_journal.json"), "utf8"))
+  const apply = () => step("Apply versioned migrations", "bunx", ["--no-install", "drizzle-kit", "migrate"], env, cwd)
+  const seed = () => step("Seed locally", "bun", ["scripts/seed-admin.ts"], { ...env, NODE_ENV: "test" }, cwd)
+  const migrations = async () => (await client.query("select hash, created_at from drizzle.__drizzle_migrations order by id")).rows
+  const account = async () => (await client.query(
+    "select row_to_json(u) as member, row_to_json(a) as credential from users u join accounts a on a.user_id=u.id",
+  )).rows
+  apply()
+  const first = await migrations()
+  assert.equal(first.length, journal.entries.length, "Every migration must apply")
+  seed()
+  const inserted = await account()
+  assert.equal(inserted.length, 1)
+  assert.equal(inserted[0].member.must_change_password, false)
+  // Verify rollback of a deliberately failed migration without editing any released SQL.
+  const probe = join(temporary, "probe")
+  mkdirSync(join(probe, "meta"), { recursive: true })
+  const entry = { ...journal.entries.at(-1), idx: 0, tag: "probe", when: journal.entries.at(-1).when + 1 }
+  writeFileSync(join(probe, "meta/_journal.json"), JSON.stringify({ ...journal, entries: [entry] }))
+  writeFileSync(join(probe, "probe.sql"), "CREATE TABLE rollback_probe (id int);\n--> statement-breakpoint\nSELECT 1/0;")
+  await assert.rejects(migrate(drizzle(client), { migrationsFolder: probe }), (err) => err.cause?.code === "22012")
+  assert.equal((await client.query("select to_regclass('public.rollback_probe') as rel")).rows[0].rel, null)
+  apply()
+  assert.deepEqual(await migrations(), first)
+  await client.query("update users set deleted_at=now(), capabilities='[]', email_verified=false, must_change_password=true")
+  const disabled = await account()
+  seed()
+  assert.ok(JSON.stringify(await account()) === JSON.stringify(disabled), "Re-running seed changed an existing account")
+  await client.query("update users set deleted_at=null, capabilities='[\"admin\"]', email_verified=true, must_change_password=false")
+  console.log(`Verified ${first.length} migrations, rollback, repeat run and bootstrap preservation.`)
+}
+
+async function main() {
+  const inherited = Object.keys(process.env).filter((key) =>
+    /^(?:DATABASE_URL.*|NEON_DATABASE_URL.*|PGHOST.*|PGDATABASE|PGPORT|PGSERVICE.*|PLAYWRIGHT_BASE_URL|BASE_URL|PORT|AUTH_URL|NEXT_PUBLIC_SITE_URL)$/.test(key) && process.env[key])
+  if (inherited.length || process.argv.length !== 2) {
+    throw new Error("Remove database and browser overrides before running this disposable check. No arguments accepted.")
+  }
+  const env = syntheticEnv()
+  const temporary = realpathSync(mkdtempSync(join(tmpdir(), "site-pg-")))
+  const data = join(temporary, "pgdata")
+  const pw = join(temporary, "password")
+  const password = random()
+  let running = false
+  let copy, client
+  try {
+    const port = await unusedPort()
+    writeFileSync(pw, password + "\n", { mode: 0o600 })
+    step("Initialize private PostgreSQL", "initdb", [
+      "--no-locale", "-E", "UTF8", "--auth-local=trust", "--auth-host=scram-sha-256",
+      "-D", data, "-U", "tester", "--pwfile=" + pw,
+    ], env)
+    rmSync(pw)
+    appendFileSync(join(data, "postgresql.conf"), `\nlisten_addresses='${host}'\nunix_socket_directories=''\nport=${port}\n`)
+    step("Start private PostgreSQL", "pg_ctl", ["-D", data, "-l", join(temporary, "server.log"), "-w", "start"], env)
+    running = true
+    env.DATABASE_URL = env.DATABASE_URL_UNPOOLED = `postgresql://tester:${password}@${host}:${port}/postgres`
+    client = new Client({ connectionString: env.DATABASE_URL })
+    await client.connect()
+    const { rows: [identity] } = await client.query(
+      "select current_setting('data_directory') as path, current_database() as name, inet_server_port() as port",
+    )
+    assert.deepEqual(identity, { path: data, name: "postgres", port })
+    env.PORT = String(await unusedPort())
+    env.NEXT_PUBLIC_SITE_URL = env.AUTH_URL = `http://${host}:${env.PORT}`
+    env.SEED_ADMIN_EMAIL = "editor@example.com"
+    env.SEED_ADMIN_PASSWORD = random()
+    env.SEED_ADMIN_MUST_CHANGE_PASSWORD = "false"
+    env.DISPOSABLE_TEST_DIR = data
+    copy = sandbox(env)
+    await rehearse(client, copy.root, env, temporary)
+    await client.end()
+    client = undefined
+    step("Build for disposable browser checks", "bun", ["run", "build"], env, copy.root)
+    step("Run Playwright", "bunx", ["--no-install", "playwright", "test"], env, copy.root)
+  } finally {
+    if (client) await client.end().catch(() => {})
+    copy?.cleanup()
+    const stopped = spawnSync("pg_ctl", ["-D", data, "-w", "-m", "fast", "stop"], { env })
+    if (running && stopped.status !== 0) throw new Error(`Could not stop private database at ${data}. Stop it before removal.`)
+    rmSync(temporary, { recursive: true, force: true })
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[database]"))
+  process.exitCode = 1
+})

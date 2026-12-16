@@ -78,6 +78,13 @@
       "when": 1787967490212,
       "tag": "0010_stripe_events",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797453054268,
+      "tag": "0011_provider_account_identity",
+      "breakpoints": true
     }
   ]
 }
