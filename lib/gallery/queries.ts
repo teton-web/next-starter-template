@@ -1,19 +1,15 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm"
+import { and, asc, count, eq, inArray, isNull } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { galleryAlbumItems, galleryAlbums, mediaAssets } from "@/lib/db/schema"
 import {
   presentGalleryAlbums,
-  presentGalleryItem,
   type GalleryAlbumSource,
   type GalleryAlbumStatus,
   type GalleryAlbumView,
   type GalleryItemSource,
 } from "@/lib/gallery/presenters"
 
-function assetToGallerySource(
-  asset: typeof mediaAssets.$inferSelect,
-  sortOrder: number,
-): GalleryItemSource {
+function assetToGallerySource(asset: typeof mediaAssets.$inferSelect, sortOrder: number): GalleryItemSource {
   return {
     id: asset.id,
     title: asset.title || asset.filename,
@@ -26,11 +22,13 @@ function assetToGallerySource(
   }
 }
 
-async function listAlbumSources(options: {
-  status?: GalleryAlbumStatus
-  slug?: string
-  id?: string
-} = {}): Promise<GalleryAlbumSource[]> {
+async function listAlbumSources(
+  options: {
+    status?: GalleryAlbumStatus
+    slug?: string
+    id?: string
+  } = {},
+): Promise<GalleryAlbumSource[]> {
   const conditions = []
   if (options.status) conditions.push(eq(galleryAlbums.status, options.status))
   if (options.slug) conditions.push(eq(galleryAlbums.slug, options.slug))
@@ -52,8 +50,15 @@ async function listAlbumSources(options: {
     })
     .from(galleryAlbumItems)
     .innerJoin(mediaAssets, eq(galleryAlbumItems.mediaAssetId, mediaAssets.id))
-    .where(and(inArray(galleryAlbumItems.albumId, albumRows.map((album) => album.id)),
-      options.status === "published" ? isNull(mediaAssets.archivedAt) : undefined))
+    .where(
+      and(
+        inArray(
+          galleryAlbumItems.albumId,
+          albumRows.map((album) => album.id),
+        ),
+        options.status === "published" ? isNull(mediaAssets.archivedAt) : undefined,
+      ),
+    )
     .orderBy(asc(galleryAlbumItems.albumId), asc(galleryAlbumItems.sortOrder), asc(mediaAssets.filename))
 
   const itemsByAlbum = new Map<string, GalleryItemSource[]>()
@@ -95,25 +100,33 @@ export async function listPublishedGallerySitemapEntries() {
     })
     .from(galleryAlbums)
     .where(eq(galleryAlbums.status, "published"))
-    .orderBy(asc(galleryAlbums.sortOrder), asc(galleryAlbums.slug)).limit(1900)
+    .orderBy(asc(galleryAlbums.sortOrder), asc(galleryAlbums.slug))
+    .limit(1900)
 }
 
-export async function listAdminGalleryAlbums(): Promise<GalleryAlbumView[]> {
-  return presentGalleryAlbums(await listAlbumSources())
+export async function listAdminGalleryAlbums({ limit, offset }: { limit: number; offset: number }) {
+  const [albums, [totals]] = await Promise.all([
+    db
+      .select({
+        id: galleryAlbums.id,
+        title: galleryAlbums.title,
+        slug: galleryAlbums.slug,
+        sortOrder: galleryAlbums.sortOrder,
+        status: galleryAlbums.status,
+        itemCount: count(galleryAlbumItems.mediaAssetId),
+      })
+      .from(galleryAlbums)
+      .leftJoin(galleryAlbumItems, eq(galleryAlbums.id, galleryAlbumItems.albumId))
+      .groupBy(galleryAlbums.id)
+      .orderBy(asc(galleryAlbums.sortOrder), asc(galleryAlbums.title), galleryAlbums.id)
+      .limit(limit)
+      .offset(offset),
+    db.select({ total: count() }).from(galleryAlbums),
+  ])
+  return { albums, limit, offset, total: totals.total }
 }
 
 export async function getAdminGalleryAlbum(id: string): Promise<GalleryAlbumView | null> {
   const albums = presentGalleryAlbums(await listAlbumSources({ id }))
   return albums[0] ?? null
-}
-
-export async function listGalleryLibraryAssets() {
-  const rows = await db
-    .select()
-    .from(mediaAssets)
-    .where(isNull(mediaAssets.archivedAt))
-    .orderBy(asc(mediaAssets.filename))
-    .limit(500)
-
-  return rows.map((asset, index) => presentGalleryItem(assetToGallerySource(asset, index)))
 }

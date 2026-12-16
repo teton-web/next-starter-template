@@ -5,6 +5,7 @@ import {
   dbInsert,
   dbInsertValues,
   mockedDb,
+  setDbTransaction,
   resetSharedDbInsert,
   resetSharedDbTransaction,
 } from "./helpers/mock-db"
@@ -107,6 +108,7 @@ function thenableQuery(rows: unknown[]) {
     leftJoin: () => chain,
     orderBy: () => chain,
     limit: () => chain,
+    for: () => chain,
     returning: () => chain,
   })
   return chain
@@ -253,6 +255,7 @@ describe("gallery admin APIs", () => {
     getSession.mockImplementation(async () => ({ user: { id: "editor-1" } }))
     checkCapability.mockImplementation(async () => true)
     installDb()
+    setDbTransaction(fn => fn(mockedDb))
   })
 
   afterEach(() => {
@@ -266,7 +269,7 @@ describe("gallery admin APIs", () => {
   test("GET/POST/PATCH return 404 when galleries is off", async () => {
     setCachedDbEnabled("galleries", false)
 
-    const getList = await GET()
+    const getList = await GET(new Request("http://localhost/api/admin/gallery"))
     expect(getList.status).toBe(404)
     expect(await getList.json()).toEqual({ error: "Not found" })
 
@@ -287,11 +290,11 @@ describe("gallery admin APIs", () => {
   })
 
   test("addGalleryAlbumItem and items POST reject a duplicate asset with 409", async () => {
-    const first = await addGalleryAlbumItem("album-1", "asset-1")
+    const first = await addGalleryAlbumItem(mockedDb, "album-1", "asset-1")
     expect(first.mediaAssetId).toBe("asset-1")
 
     try {
-      await addGalleryAlbumItem("album-1", "asset-1")
+      await addGalleryAlbumItem(mockedDb, "album-1", "asset-1")
       throw new Error("expected duplicate reject")
     } catch (error) {
       expect(error).toBeInstanceOf(HttpError)

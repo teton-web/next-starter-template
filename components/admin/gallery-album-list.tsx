@@ -1,105 +1,77 @@
 "use client"
 
-import useSWR from "swr"
 import Link from "next/link"
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import type { PageSlice } from "@/lib/admin/list-query"
+import { ListFeedback, PageControls, useListLocation, usePagedList } from "./list-controls"
+import { editGallery, useGalleryAction } from "./gallery-actions"
 
-type GalleryAlbum = {
-  id: string
-  slug: string
-  title: string
-  description: string | null
-  status: "draft" | "published"
-  sortOrder: number
-  items: unknown[]
+type AlbumPage = PageSlice & {
+  albums: { id: string; slug: string; title: string; status: "draft" | "published"; itemCount: number }[]
 }
-
-type GalleryResponse = {
-  albums: GalleryAlbum[]
-}
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
 export function GalleryAlbumList() {
-  const { data, mutate } = useSWR<GalleryResponse>("/api/admin/gallery", fetcher)
-  const albums = data?.albums ?? []
-  const [title, setTitle] = useState("")
-  const [slug, setSlug] = useState("")
-  const [description, setDescription] = useState("")
-  const [sortOrder, setSortOrder] = useState("0")
-  const [message, setMessage] = useState("")
+  const { query, update } = useListLocation()
+  const { data, failure, ready, mutate } = usePagedList<AlbumPage>("/api/admin/gallery", query, "albums")
+  const { run, pending, feedback } = useGalleryAction()
 
-  async function createAlbum(event: React.FormEvent) {
+  function createAlbum(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const response = await fetch("/api/admin/gallery", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title,
-        slug: slug.trim() || null,
-        description: description.trim() || null,
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    void run("Created draft album.", async () => {
+      await editGallery("/api/admin/gallery", "POST", {
+        title: fields.get("title"),
+        slug: fields.get("slug") || null,
+        description: fields.get("description") || null,
         status: "draft",
-        sortOrder: Number.isFinite(Number(sortOrder)) ? Number(sortOrder) : 0,
-      }),
-    })
-    const body = await response.json().catch(() => ({}))
-    setMessage(response.ok ? "Created draft album" : body.error || "Create failed")
-    if (response.ok) {
-      setTitle("")
-      setSlug("")
-      setDescription("")
-      setSortOrder("0")
+        sortOrder: Number(fields.get("sortOrder")),
+      })
+      form.reset()
       await mutate()
-    }
+    })
   }
 
   return (
-    <div className="container mx-auto space-y-8 px-4 py-8">
-      <div className="flex items-center justify-between gap-3">
+    <div className="container mx-auto space-y-6 px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Gallery albums</h1>
         <Button asChild variant="outline" size="sm">
           <Link href="/admin/media">Back to media</Link>
         </Button>
       </div>
-      <form onSubmit={createAlbum} className="grid gap-3 md:max-w-lg">
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" required />
-        <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="Slug (optional)" />
-        <Textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Description"
-        />
-        <Input
-          value={sortOrder}
-          onChange={(e) => setSortOrder(e.target.value)}
-          placeholder="Sort order"
-          type="number"
-        />
-        <Button type="submit">Create draft</Button>
+      <form onSubmit={createAlbum} className="space-y-3 md:max-w-lg">
+        <fieldset disabled={pending || !ready} className="grid min-w-0 gap-3 text-sm">
+          <label>Title<Input name="title" maxLength={180} required /></label>
+          <label>Slug (optional)<Input name="slug" maxLength={220} /></label>
+          <label>Description<Textarea name="description" maxLength={2000} /></label>
+          <label>Sort order<Input name="sortOrder" type="number" defaultValue="0" /></label>
+          <Button type="submit">Create draft</Button>
+        </fieldset>
+        {feedback}
       </form>
-      {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
-      {albums.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No albums yet.</p>
-      ) : (
+      <ListFeedback failure={failure} ready={ready} hasData={!!data} retry={() => void mutate()} />
+      {ready && data?.total === 0 && <p className="text-sm text-muted-foreground">No albums yet.</p>}
+      {data && data.albums.length > 0 && (
         <ul className="divide-y rounded-lg border">
-          {albums.map((album) => (
-            <li key={album.id} className="flex items-center justify-between gap-4 px-4 py-3">
-              <div>
+          {data.albums.map((album) => (
+            <li key={album.id} className="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="font-medium">{album.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {album.status} · /gallery/{album.slug} · {album.items.length} items · sort {album.sortOrder}
+                  {album.status} · /gallery/{album.slug} · {album.itemCount} items
                 </p>
               </div>
               <Button asChild variant="outline" size="sm">
-                <Link href={`/admin/media/gallery/${album.id}`}>Manage</Link>
+                <Link aria-label={`Manage ${album.title}`} href={`/admin/media/gallery/${album.id}`}>Manage</Link>
               </Button>
             </li>
           ))}
         </ul>
       )}
+      {data && <PageControls page={data} disabled={!ready || pending} onPage={offset => update({ offset })} />}
     </div>
   )
 }

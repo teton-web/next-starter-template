@@ -3,7 +3,7 @@ import { jsonOk, parseJson } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
 import { writeAuditLog } from "@/lib/admin/audit"
 import { requireGalleryAdmin } from "@/lib/gallery/access"
-import { deleteGalleryAlbum, updateGalleryAlbum } from "@/lib/gallery/mutations"
+import { galleryWrite, deleteGalleryAlbum, updateGalleryAlbum } from "@/lib/gallery/mutations"
 import { getAdminGalleryAlbum } from "@/lib/gallery/queries"
 
 const patchSchema = z.object({
@@ -12,13 +12,10 @@ const patchSchema = z.object({
   description: z.string().trim().max(2000).nullable().optional(),
   status: z.enum(["draft", "published"]).optional(),
   coverMediaAssetId: z.string().nullable().optional(),
-  sortOrder: z.number().int().optional(),
+  sortOrder: z.int32().optional(),
 })
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ albumId: string }> },
-) {
+export async function GET(_request: Request, { params }: { params: Promise<{ albumId: string }> }) {
   try {
     const auth = await requireGalleryAdmin()
     if (auth instanceof Response) return auth
@@ -31,10 +28,7 @@ export async function GET(
   }
 }
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ albumId: string }> },
-) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ albumId: string }> }) {
   try {
     const userId = await requireGalleryAdmin()
     if (userId instanceof Response) return userId
@@ -43,48 +37,57 @@ export async function PATCH(
     if (body instanceof Response) return body
 
     const { albumId } = await params
-    const result = await updateGalleryAlbum(albumId, body)
-    if (!result) throw new HttpError(404, "Gallery album not found")
+    return await galleryWrite(async (tx) => {
+      const result = await updateGalleryAlbum(tx, albumId, body)
+      if (!result) throw new HttpError(404, "Gallery album not found")
 
-    const published = body.status === "published" && result.previousStatus !== "published"
-    await writeAuditLog({
-      actorUserId: userId,
-      action: "update",
-      entityType: "gallery_album",
-      entityId: result.album.id,
-      metadata: {
-        slug: result.album.slug,
-        status: result.album.status,
-        ...(published ? { published: true } : {}),
-        ...(body.status === "draft" && result.previousStatus === "published" ? { unpublished: true } : {}),
-      },
+      const published = body.status === "published" && result.previousStatus !== "published"
+      await writeAuditLog(
+        {
+          actorUserId: userId,
+          action: "update",
+          entityType: "gallery_album",
+          entityId: result.album.id,
+          metadata: {
+            slug: result.album.slug,
+            status: result.album.status,
+            ...(published ? { published: true } : {}),
+            ...(body.status === "draft" && result.previousStatus === "published"
+              ? { unpublished: true }
+              : {}),
+          },
+        },
+        tx,
+      )
+      return jsonOk({ album: result.album })
     })
-    return jsonOk({ album: result.album })
   } catch (error) {
     return errorResponse(error)
   }
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ albumId: string }> },
-) {
+export async function DELETE(_request: Request, { params }: { params: Promise<{ albumId: string }> }) {
   try {
     const userId = await requireGalleryAdmin()
     if (userId instanceof Response) return userId
 
     const { albumId } = await params
-    const album = await deleteGalleryAlbum(albumId)
-    if (!album) throw new HttpError(404, "Gallery album not found")
+    return await galleryWrite(async (tx) => {
+      const album = await deleteGalleryAlbum(tx, albumId)
+      if (!album) throw new HttpError(404, "Gallery album not found")
 
-    await writeAuditLog({
-      actorUserId: userId,
-      action: "delete",
-      entityType: "gallery_album",
-      entityId: album.id,
-      metadata: { slug: album.slug },
+      await writeAuditLog(
+        {
+          actorUserId: userId,
+          action: "delete",
+          entityType: "gallery_album",
+          entityId: album.id,
+          metadata: { slug: album.slug },
+        },
+        tx,
+      )
+      return jsonOk({ success: true })
     })
-    return jsonOk({ success: true })
   } catch (error) {
     return errorResponse(error)
   }

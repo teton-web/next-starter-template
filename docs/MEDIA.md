@@ -11,6 +11,12 @@ Filter by missing descriptions and choose **Edit alt text** to update an image w
 - When a write is rejected before commit, cleanup considers only objects the provider confirmed it created. Before deletion it checks both key columns, archived rows and stored CMS content, including revisions. Shared keys are kept.
 - A lost commit response, failed lookup or unsuccessful delete leaves the files in place for operator review. The storage log contains a correlation ID, outcome, duration and category. Find the matching entry in Vercel runtime logs and check database state before retrying. Refresh the library first to avoid creating a second asset after an acknowledged write with a lost HTTP response.
 
+## Gallery albums
+
+Enable galleries in **Features** and open **Galleries**. A new album starts as a draft. Uploading into an album saves the library file first. If the attachment fails, use **Retry attachment** or search for that file in the library. Reuploading creates a different file. An album edit commits its usage changes and audit record together. Published albums show media changes immediately.
+
+Covers must be active images in the album. Removing a cover releases both the item and cover references. Deleting an album leaves the library files in place. Remove all active uses before archiving a file. Run `E2E_SUITE=core E2E_SPEC=gallery bun run e2e` for the mobile workflow, attachment rollback and retry.
+
 ## Read-only reconciliation
 
 1. Check the selected Doppler project, configuration, database branch and matching Blob store. Run `bun run media:reconcile --dry-run` from the repository root. No keys or objects are modified.

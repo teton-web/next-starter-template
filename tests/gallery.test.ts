@@ -187,7 +187,7 @@ describe("gallery source", () => {
     expect(read("app/admin/media/gallery/page.tsx")).toContain('isEnabled("galleries")')
     expect(read("app/admin/media/gallery/page.tsx")).toContain("notFound")
     expect(read("app/admin/media/gallery/[albumId]/page.tsx")).toContain('isEnabled("galleries")')
-    expect(read("components/admin/gallery-album-detail.tsx")).toContain('fetch("/api/upload"')
+    expect(read("components/admin/gallery-album-detail.tsx")).toContain('"/api/upload"')
     expect(read("components/admin/gallery-album-detail.tsx")).toContain("/api/admin/gallery/")
     const editor = read("components/admin/gallery-album-detail.tsx")
     expect(editor).toContain('htmlFor="album-title">Title')
