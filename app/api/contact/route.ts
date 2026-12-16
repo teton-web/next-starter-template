@@ -1,17 +1,18 @@
 import { NextRequest } from "next/server"
 import { z } from "zod"
-import { mailSettings } from "@/lib/deployment"
-import { Resend } from "resend"
+import { notifyContact, scheduleNotification } from "@/lib/mail/notifications"
+import { deliveryId } from "@/lib/mail/delivery"
 import { db } from "@/lib/db"
-import { contactInquiries } from "@/lib/db/schema"
+import { contactInquiries, mailDeliveries } from "@/lib/db/schema"
 import { parseJson, jsonOk } from "@/lib/api/helpers"
 import { checkRateLimit, clientKey } from "@/lib/services/rate-limit"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
 import { trackEvent } from "@/lib/analytics"
 
 const schema = z.object({
+  submissionId: z.uuid().optional(),
   name: z.string().trim().min(1).max(120),
-  email: z.string().email(),
+  email: z.string().trim().email().max(320),
   message: z.string().trim().min(10).max(5000),
 })
 
@@ -29,28 +30,23 @@ export async function POST(request: NextRequest) {
       return parsed
     }
 
-    await db.insert(contactInquiries).values({
-      id: crypto.randomUUID(),
+    const inquiry = {
+      id: parsed.submissionId ?? crypto.randomUUID(),
       name: parsed.name,
       email: parsed.email.toLowerCase(),
       message: parsed.message,
-      ipAddress: ip,
-    })
-
-    const { apiKey, from, redirect } = mailSettings() ?? {}
-    const to = redirect || process.env.CONTACT_TO_EMAIL || from
-    if (apiKey && from && to) {
-      const resend = new Resend(apiKey)
-      await resend.emails.send({
-        from,
-        to,
-        replyTo: parsed.email,
-        subject: `Contact form: ${parsed.name}`,
-        text: parsed.message,
-      })
     }
-
-    trackEvent("contact_submit")
+    const created = await db.transaction(async (tx) => {
+      const rows = await tx.insert(contactInquiries).values({ ...inquiry, ipAddress: ip })
+        .onConflictDoNothing({ target: contactInquiries.id }).returning({ id: contactInquiries.id })
+      if (!rows?.length) return false
+      await tx.insert(mailDeliveries).values({ id: deliveryId("contact", inquiry.id), kind: "contact" })
+      return true
+    })
+    if (created) {
+      await scheduleNotification(() => notifyContact(inquiry))
+      trackEvent("contact_submit")
+    }
     return jsonOk({ success: true })
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500

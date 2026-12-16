@@ -98,6 +98,7 @@ async function main() {
     await rehearse(client, copy.root, env, temporary)
     await client.end()
     client = undefined
+    step("Mail lifecycle with fake transport", "bun", ["integration/mail.ts"], env, copy.root)
     const suites = {
       core: {},
       preview: {

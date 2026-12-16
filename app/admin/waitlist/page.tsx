@@ -1,3 +1,4 @@
+import { DeliveryStatus } from "@/components/admin/delivery-status"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getSession } from "@/lib/auth"
@@ -48,6 +49,7 @@ export default async function AdminWaitlistPage() {
                 {formatDashboardDate(entry.createdAt)}
                 {entry.source ? ` · ${entry.source}` : ""}
               </p>
+              <DeliveryStatus id={entry.id} kind="waitlist" initial={entry.deliveryState} />
             </li>
           ))}
         </ul>

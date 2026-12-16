@@ -1,6 +1,8 @@
 import { z } from "zod"
 import { db } from "@/lib/db"
-import { waitlistEntries } from "@/lib/db/schema"
+import { scheduleNotification } from "@/lib/mail/notifications"
+import { deliveryId } from "@/lib/mail/delivery"
+import { waitlistEntries, mailDeliveries } from "@/lib/db/schema"
 import { parseJson, jsonOk, jsonError } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
 import { trackEvent } from "@/lib/analytics"
@@ -42,29 +44,25 @@ export async function waitlistPostResponse(request: Request, waitlistEnabled: bo
     const email = parsed.email.toLowerCase()
     const name = emptyToNull(parsed.name)
     const source = emptyToNull(parsed.source)
-    let created = false
-
+    let id: string | undefined
     try {
-      const inserted = await db
-        .insert(waitlistEntries)
-        .values({
-          id: crypto.randomUUID(),
-          email,
-          name,
-          source,
-        })
-        .onConflictDoNothing({ target: waitlistEntries.email })
-        .returning({ id: waitlistEntries.id })
-      created = Array.isArray(inserted) && inserted.length > 0
+      id = await db.transaction(async (tx) => {
+        const [inserted] = await tx.insert(waitlistEntries)
+          .values({ id: crypto.randomUUID(), email, name, source })
+          .onConflictDoNothing({ target: waitlistEntries.email })
+          .returning({ id: waitlistEntries.id })
+        if (!inserted) return
+        await tx.insert(mailDeliveries).values({ id: deliveryId("waitlist", inserted.id), kind: "waitlist" })
+        return inserted.id
+      })
     } catch (error) {
       if (!isUniqueViolation(error)) throw error
     }
-
-    if (created) {
-      void sendWaitlistConfirmation({ email, name }).catch(() => {})
+    if (id) {
+      const input = { id, email, name }
+      await scheduleNotification(() => sendWaitlistConfirmation(input))
+      trackEvent("waitlist_submit")
     }
-
-    trackEvent("waitlist_submit")
     return jsonOk(GENERIC_SUCCESS)
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500

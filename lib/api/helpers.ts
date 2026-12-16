@@ -48,7 +48,12 @@ export async function parseJson<T extends z.ZodTypeAny>(
     const body = await request.json()
     const parsed = schema.safeParse(body)
     if (!parsed.success) {
-      return jsonError(parsed.error.issues[0]?.message ?? "Invalid request", 422)
+      const fields: Record<string, string> = {}
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0]
+        if (typeof key === "string" && !Object.hasOwn(fields, key)) fields[key] = issue.message
+      }
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request", fields }, { status: 422 })
     }
     return parsed.data
   } catch {

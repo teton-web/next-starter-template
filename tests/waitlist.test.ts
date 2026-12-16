@@ -94,6 +94,7 @@ describe("POST /api/waitlist", () => {
     expect(row.source).toBe("waitlist")
     expect(sendWaitlistConfirmation).toHaveBeenCalledTimes(1)
     expect(sendWaitlistConfirmation.mock.calls[0]?.[0]).toEqual({
+      id: "waitlist-1",
       email: "ada@example.com",
       name: "Ada Lovelace",
     })
@@ -123,20 +124,12 @@ describe("POST /api/waitlist", () => {
     expect(sendWaitlistConfirmation).not.toHaveBeenCalled()
   })
 
-  test("confirmation email is not awaited and cannot fail the insert", async () => {
-    let resolveSend: (() => void) | undefined
-    sendWaitlistConfirmation.mockImplementation(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          resolveSend = () => reject(new Error("resend down"))
-        }),
-    )
+  test("confirmation failure cannot fail the saved submission", async () => {
+    sendWaitlistConfirmation.mockRejectedValueOnce(new Error("provider unavailable"))
     const response = await waitlistPostResponse(waitlistRequest({ email: "ada@example.com" }), true)
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ success: true })
     expect(sendWaitlistConfirmation).toHaveBeenCalledTimes(1)
-    resolveSend?.()
-    await Promise.resolve()
   })
 
   test("rate-limits public POSTs per IP", async () => {
@@ -182,7 +175,7 @@ describe("waitlist source", () => {
     expect(route).not.toContain("onConflictDoNothing")
     const signup = read("lib/waitlist/signup.ts")
     expect(signup).toContain("onConflictDoNothing")
-    expect(signup).toContain("void sendWaitlistConfirmation")
+    expect(signup).toContain("scheduleNotification(() => sendWaitlistConfirmation")
     expect(signup).not.toContain("await sendWaitlistConfirmation")
     expect(signup).not.toContain("already exists")
     expect(read("app/admin/waitlist/page.tsx")).toContain("listWaitlistEntries")

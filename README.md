@@ -14,7 +14,7 @@ Pull requests target **`origin/dev`**. Start with the [deployment and launch che
 - **Drizzle ORM** with Neon PostgreSQL (migrations only — never `db:push`)
 - **Better Auth** — credentials + optional Resend magic link + optional Google OAuth behind flag `oauth` (no public signup)
 - **Feature flags** — Node `isEnabled`; Doppler `FEATURE_<KEY>=0` hard-off; `/admin/features` for optional modules
-- **Resend** + React Email templates
+- **Resend** + React Email templates with [offline previews, delivery tracking and retries](docs/EMAIL.md)
 - **Tailwind CSS 4** + **shadcn/ui**
 - **TypeScript** (build fails on type errors)
 - Preview/production **site gate** (flag + hashed password on `/admin/features`; local `dev` ungated)

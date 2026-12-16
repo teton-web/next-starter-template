@@ -4,8 +4,9 @@ import { APIError, createAuthMiddleware } from "better-auth/api"
 import { magicLink } from "better-auth/plugins"
 import { and, eq, isNull, sql } from "drizzle-orm"
 import bcrypt from "bcryptjs"
-import { preview } from "@/lib/deployment"
-import { Resend as ResendClient } from "resend"
+import { mailSettings } from "@/lib/deployment"
+import { deliver } from "@/lib/mail/delivery"
+import { WELCOME_TOKEN_TTL_MS } from "@/lib/auth/admin-users-pure"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
 import { resetPasswordTokenFromCtx } from "@/lib/auth/reset-password-token-pure"
@@ -25,24 +26,8 @@ import {
 } from "@/lib/auth/google-oauth"
 import { isEnabled } from "@/lib/flags/resolve"
 
-function getResend() {
-  const apiKey = process.env.RESEND_API_KEY
-  if (!apiKey) {
-    throw new Error("RESEND_API_KEY is not set")
-  }
-  return new ResendClient(apiKey)
-}
-
-function emailFrom() {
-  const from = process.env.EMAIL_FROM
-  if (!from) {
-    throw new Error("EMAIL_FROM is not set")
-  }
-  return from
-}
-
 export function isResendConfigured() {
-  return !preview() && Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)
+  return mailSettings()?.sandbox === false
 }
 
 function invalidEmailOrPassword() {
@@ -87,16 +72,14 @@ export async function sendWelcomeEmail({
     return
   }
 
-  const resend = getResend()
-  const { error } = await resend.emails.send({
-    from: emailFrom(),
-    to: user.email,
-    subject: "Set up your account",
-    html: await renderWelcomeEmail({ url, name: user.name }),
+  const state = await deliver({
+    kind: "welcome", source: url, expiresAt: new Date(Date.now() + WELCOME_TOKEN_TTL_MS - 5000),
+    message: {
+      to: user.email, subject: "Set up your account",
+      html: await renderWelcomeEmail({ url, name: user.name }),
+    },
   })
-  if (error) {
-    throw new Error(error.message || "Failed to send welcome email")
-  }
+  if (state !== "accepted" && state !== "delivered") throw new Error("Welcome email was not accepted.")
 }
 
 async function sendResetPasswordEmail({
@@ -116,12 +99,9 @@ async function sendResetPasswordEmail({
   }
 
   const pageUrl = publicResetPasswordUrl(url, token)
-  const resend = getResend()
-  await resend.emails.send({
-    from: emailFrom(),
-    to: user.email,
-    subject: "Reset your password",
-    html: await renderResetPasswordEmail({ url: pageUrl }),
+  await deliver({
+    kind: "reset", source: pageUrl, expiresAt: new Date(Date.now() + 3595_000),
+    message: { to: user.email, subject: "Reset your password", html: await renderResetPasswordEmail({ url: pageUrl }) },
   })
 }
 
@@ -155,6 +135,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
+    resetPasswordTokenExpiresIn: 3600,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url, token }) => {
       await sendResetPasswordEmail({ user, url, token })
@@ -176,12 +157,9 @@ export const auth = betterAuth({
   emailVerification: isResendConfigured()
     ? {
         sendVerificationEmail: async ({ user, url }) => {
-          const resend = getResend()
-          await resend.emails.send({
-            from: emailFrom(),
-            to: user.email,
-            subject: "Verify your email",
-            html: await renderVerifyEmail({ url }),
+          await deliver({
+            kind: "verify", source: url, expiresAt: new Date(Date.now() + 3595_000),
+            message: { to: user.email, subject: "Verify your email", html: await renderVerifyEmail({ url }) },
           })
         },
       }
@@ -319,18 +297,16 @@ export const auth = betterAuth({
   plugins: isResendConfigured()
     ? [
         magicLink({
+          expiresIn: 300,
           disableSignUp: true,
           sendMagicLink: async ({ email, url }) => {
             const user = await findUserByEmail(email)
             if (!user || user.deletedAt) {
               return
             }
-            const resend = getResend()
-            await resend.emails.send({
-              from: emailFrom(),
-              to: email,
-              subject: "Sign in",
-              html: await renderSignInEmail({ url }),
+            await deliver({
+              kind: "signin", source: url, expiresAt: new Date(Date.now() + 295_000),
+              message: { to: email, subject: "Sign in", html: await renderSignInEmail({ url }) },
             })
           },
         }),

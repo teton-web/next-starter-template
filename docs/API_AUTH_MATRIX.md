@@ -33,3 +33,5 @@ Site gate (preview/production only) runs in `proxy.ts` before page auth. `GET /a
 Capabilities (`admin` implies `moderate`) live on `users.capabilities`. Use `requireUserId` + `requireCapabilityResponse` from `lib/api/helpers.ts`.
 
 **GET /api/admin/readiness** requires an active administrator. Returns configuration names and effective status only. **GET /api/health** stays public with a boolean database check.
+
+**POST /api/admin/mail/retry** requires an administrator and accepts a saved contact or waitlist ID. **POST /api/email/events** requires explicit webhook configuration and verified provider signatures. The site gate exempts the provider endpoint.

@@ -76,7 +76,7 @@ export function BrandedEmail({ preview, children }: BrandedEmailProps) {
           <Hr style={{ borderColor: theme.border, margin: "0 32px" }} />
           <Section style={footer}>
             <Text style={{ ...footerText, paddingTop: "16px" }}>
-              You&apos;re receiving this email because of your {name} account.
+              This message was requested through {name}.
             </Text>
             <Text style={footerText}>
               &copy; {new Date().getFullYear()} {name}. All rights reserved.

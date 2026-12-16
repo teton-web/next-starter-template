@@ -7,7 +7,7 @@ export function SignInEmail({ url }: { url: string }) {
     <BrandedEmail preview="Your secure sign-in link">
       <Text style={emailStyles.heading}>Sign in</Text>
       <Text style={emailStyles.paragraph}>
-        Click the button below to sign in. This link expires in 24 hours and can only
+        Click the button below to sign in. This link expires in five minutes and can only
         be used once.
       </Text>
       <Text style={emailStyles.buttonWrap}>

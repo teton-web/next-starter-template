@@ -6,6 +6,7 @@ delete process.env.CONTACT_TO_EMAIL
 
 import {
   dbInsert,
+  dbInsertValues,
   mockedDb,
   resetSharedDbInsert,
 } from "./helpers/mock-db"
@@ -264,6 +265,7 @@ describe("route handlers call trackEvent", () => {
   })
 
   test("contact success fires contact_submit with no extra props", async () => {
+    dbInsertValues.mockResolvedValueOnce([{ id: "contact" }])
     const response = await contactPost(contactRequest(validContact))
     expect(response.status).toBe(200)
     expect(trackEventSpy).toHaveBeenCalledTimes(1)

@@ -47,7 +47,7 @@ export function readiness(env: Environment, flags: FlagStatus[] = [], operator =
   const mail = mailSettings(env)
   add("Resend", mail ? "ready" : env[mailKey] || env.EMAIL_FROM ? "incomplete" : "disabled",
     [mailKey, "EMAIL_FROM"], "Configure a verified sender and matching key together or leave both unset.")
-  add("Delivery events", !env.RESEND_WEBHOOK_SECRET ? "disabled" : mail ? "ready" : "incomplete",
+  add("Delivery events", sandbox || env.FEATURE_EMAIL_EVENTS === "0" || !env.RESEND_WEBHOOK_SECRET ? "disabled" : mail ? "ready" : "incomplete",
     ["RESEND_WEBHOOK_SECRET"], "Set up a signed endpoint only when using mail.")
   add("Object storage", blobToken(env) ? "ready" : "disabled", [sandbox ? "PREVIEW_BLOB_READ_WRITE_TOKEN" : "BLOB_READ_WRITE_TOKEN"],
     "Connect an environment-specific store before enabling hosted uploads.")

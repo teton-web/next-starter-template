@@ -1,9 +1,10 @@
+import { DeliveryStatus } from "@/components/admin/delivery-status"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getSession } from "@/lib/auth"
 import { checkCapability } from "@/lib/auth/capabilities"
 import { listContactInquiries } from "@/lib/admin/dashboard"
-import { formatDashboardDate, truncateMessage } from "@/lib/admin/dashboard-pure"
+import { formatDashboardDate } from "@/lib/admin/dashboard-pure"
 import { Button } from "@/components/ui/button"
 
 export default async function AdminContactPage() {
@@ -39,7 +40,8 @@ export default async function AdminContactPage() {
                 <span className="font-normal text-muted-foreground">&lt;{inquiry.email}&gt;</span>
               </p>
               <p className="text-xs text-muted-foreground">{formatDashboardDate(inquiry.createdAt)}</p>
-              <p className="text-sm">{truncateMessage(inquiry.message, 400)}</p>
+              <p className="whitespace-pre-wrap break-words text-sm">{inquiry.message}</p>
+              <DeliveryStatus id={inquiry.id} kind="contact" initial={inquiry.deliveryState} />
             </li>
           ))}
         </ul>

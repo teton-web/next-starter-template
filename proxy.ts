@@ -45,6 +45,7 @@ function isSiteGateExempt(pathname: string) {
   return (
     isStaticAsset(pathname) ||
     pathname === "/api/health" ||
+    pathname === "/api/email/events" ||
     pathname === SITE_GATE_PUBLIC_STATE_PATH ||
     isCronApiPath(pathname) ||
     isStripeWebhookPath(pathname)
