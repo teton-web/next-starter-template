@@ -13,3 +13,13 @@ Use Node.js 24 (see `.node-version`) and Bun 1.3.9. Install with `bun install --
 ## Typography
 
 The `geist` package supplies variable Geist Sans and Geist Mono through `next/font/local`. Bundling uses local WOFF2 files. The browser receives same-origin, versioned assets, with system fallbacks for missing glyphs. The font license and attribution ship in [public/fonts-license.txt](../public/fonts-license.txt). Update that copy with the upstream license when changing fonts.
+
+## Local checks
+
+Run `bun run verify` at the Git root. This checks the staged and working files, creates a temporary source copy, performs a frozen install and runs the environment contract, lint, types, unit tests and production build with synthetic settings. The copy excludes local environment files and deployment links. Dependency installation needs a warm cache or registry access. The build itself does not fetch fonts or contact production services. Failures identify the stage and return nonzero.
+
+- Run a focused suite with `bun test tests/health.test.ts`.
+- Run `bun run test:order` to test files in separate processes in reverse order, followed by two reproducible shuffled runs. Pass file name fragments to focus the individual phase, for example `bun run test:order health analytics`.
+- Run `bun run audit` separately with registry access.
+- Run `bun run e2e` separately with PostgreSQL tools and Playwright Chromium installed. See [database checks](DATABASE_MIGRATIONS.md).
+- Before pushing, run `bun run check:public --template --ref HEAD` and review [publication guidance](PUBLIC_RELEASE.md).

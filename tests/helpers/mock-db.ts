@@ -1,4 +1,4 @@
-import { mock } from "bun:test"
+import { afterEach, beforeEach, mock, setSystemTime } from "bun:test"
 import { authMockExports } from "./mock-auth"
 import { capabilitiesMockExports } from "./mock-capabilities"
 
@@ -85,3 +85,23 @@ mock.module("@/lib/db", () => ({
 // drop isResendConfigured / sanitizeCapabilities on Linux.
 mock.module("@/lib/auth", () => authMockExports())
 mock.module("@/lib/auth/capabilities", () => capabilitiesMockExports())
+
+// Provider clients must be injected or mocked in unit tests. Database and browser tests
+// run in separate processes against an explicitly disposable installation.
+const offline = mock(async () => { throw new Error("Unexpected external fetch in a unit test") })
+let env: NodeJS.ProcessEnv
+beforeEach(() => {
+  env = { ...process.env }
+  offline.mockClear()
+  Object.assign(globalThis, { fetch: offline })
+})
+
+afterEach(() => {
+  setSystemTime()
+  resetSharedDbTransaction()
+  resetSharedDbInsert()
+  resetSharedDbExecute()
+  for (const key of Object.keys(process.env)) if (!(key in env)) delete process.env[key]
+  Object.assign(process.env, env)
+  if (offline.mock.calls.length) throw new Error("Unexpected external fetch in a unit test")
+})
