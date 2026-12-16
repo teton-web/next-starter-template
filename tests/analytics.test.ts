@@ -16,10 +16,10 @@ import { NextRequest } from "next/server"
 import { cmsEntries, cmsRevisions } from "@/lib/db/schema"
 import { checkRateLimit, resetMemoryRateLimits } from "@/lib/services/rate-limit"
 
-const track = mock(async (_name: string, _props?: Record<string, unknown>) => undefined)
+const track = mock<(_name: string, _props?: Record<string, unknown>) => Promise<void>>(async () => undefined)
 const getSession = mock(async (): Promise<{ user: { id: string } } | null> => null)
 const checkCapability = mock(async () => false)
-const revalidatePublic = mock((_scope?: unknown) => undefined)
+const revalidatePublic = mock(() => undefined)
 const storagePut = mock(async (key: string) => ({ key, url: `https://cdn.test/${key}` }))
 
 mock.module("@vercel/analytics/server", () => ({
@@ -41,7 +41,7 @@ mock.module("@/lib/storage", () => ({
 }))
 
 const analytics = await import("@/lib/analytics")
-const { ANALYTICS_EVENTS, sanitizeAnalyticsProps, trackEvent } = analytics
+const { sanitizeAnalyticsProps, trackEvent } = analytics
 const { POST: contactPost } = await import("@/app/api/contact/route")
 const { PATCH: cmsPatch } = await import("@/app/api/admin/cms/[id]/route")
 const { POST: mediaPost } = await import("@/app/api/admin/media/route")
@@ -68,7 +68,7 @@ describe("trackEvent", () => {
   })
 
   test("does not send unknown event names", () => {
-    trackEvent("not_allowlisted" as (typeof ANALYTICS_EVENTS)[number], { kind: "image" })
+    trackEvent("not_allowlisted" as (typeof analytics.ANALYTICS_EVENTS)[number], { kind: "image" })
     expect(track).not.toHaveBeenCalled()
   })
 
@@ -152,7 +152,7 @@ function cmsSelectChain() {
     orderBy() {
       return chain
     },
-    limit(_n?: number) {
+    limit() {
       if (table === cmsEntries) return Promise.resolve(entryRows)
       if (table === cmsRevisions) return Promise.resolve(latestRevisionRows)
       return Promise.resolve([])
@@ -161,9 +161,9 @@ function cmsSelectChain() {
   return chain
 }
 
-const dbSelect = mock((_fields?: unknown) => cmsSelectChain())
-const dbUpdate = mock((_table: unknown) => ({
-  set(_values: Record<string, unknown>) {
+const dbSelect = mock(() => cmsSelectChain())
+const dbUpdate = mock(() => ({
+  set() {
     return {
       where() {
         return undefined
@@ -171,7 +171,7 @@ const dbUpdate = mock((_table: unknown) => ({
     }
   },
 }))
-const dbDelete = mock((_table: unknown) => ({
+const dbDelete = mock(() => ({
   where() {
     return undefined
   },
@@ -229,9 +229,9 @@ describe("route handlers call trackEvent", () => {
     latestRevisionRows = [{ revisionNumber: 1 }]
     getSession.mockImplementation(async () => ({ user: { id: "editor-1" } }))
     checkCapability.mockImplementation(async () => true)
-    dbSelect.mockImplementation((_fields?: unknown) => cmsSelectChain())
-    dbUpdate.mockImplementation((_table: unknown) => ({
-      set(_values: Record<string, unknown>) {
+    dbSelect.mockImplementation(() => cmsSelectChain())
+    dbUpdate.mockImplementation(() => ({
+      set() {
         return {
           where() {
             return undefined
@@ -239,7 +239,7 @@ describe("route handlers call trackEvent", () => {
         }
       },
     }))
-    dbDelete.mockImplementation((_table: unknown) => ({
+    dbDelete.mockImplementation(() => ({
       where() {
         return undefined
       },

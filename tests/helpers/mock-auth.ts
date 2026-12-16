@@ -1,13 +1,11 @@
 import { mock } from "bun:test"
 
 export const getSession = mock(async (): Promise<{ user: { id: string } } | null> => null)
-export const sendWelcomeEmail = mock(
-  async (_input: { user: { email: string; name?: string | null }; url: string }) => undefined,
-)
+export const sendWelcomeEmail = mock<typeof import("@/lib/auth").sendWelcomeEmail>(async () => undefined)
 export function isResendConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)
 }
-export const isAccountBlocked = mock(async (_userId: string) => false)
+export const isAccountBlocked = mock<(id: string) => Promise<boolean>>(async () => false)
 export const auth = {
   api: { getSession },
 }

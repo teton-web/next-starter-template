@@ -41,7 +41,7 @@ const oauthKeys = {
 type FlagRow = { enabled: boolean; config: Record<string, unknown> }
 
 const dbSelectLimit = mock(async (): Promise<FlagRow[]> => [])
-const dbSelectForUpdate = mock((_mode?: unknown) => undefined)
+const dbSelectForUpdate = mock(() => undefined)
 const dbSelect = mock(() => ({
   from: () => ({
     where: () => ({
@@ -50,7 +50,7 @@ const dbSelect = mock(() => ({
   }),
 }))
 
-function limitWithForUpdate(_n?: unknown) {
+function limitWithForUpdate() {
   const pending = Promise.resolve(dbSelectLimit())
   return Object.assign(pending, {
     for: (mode?: unknown) => {
@@ -64,7 +64,7 @@ function installFlagSelect(rows: FlagRow[] = []) {
   dbSelectLimit.mockReset()
   dbSelectLimit.mockImplementation(async () => rows)
   dbSelectForUpdate.mockReset()
-  dbSelectForUpdate.mockImplementation((_mode?: unknown) => undefined)
+  dbSelectForUpdate.mockImplementation(() => undefined)
   dbSelect.mockReset()
   dbSelect.mockImplementation(() => ({
     from: () => ({

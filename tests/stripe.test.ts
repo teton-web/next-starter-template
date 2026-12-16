@@ -387,7 +387,7 @@ describe("POST /api/stripe/webhook", () => {
 })
 
 describe("POST /api/stripe/checkout", () => {
-  const createSession = mock(async (_params: unknown) => ({
+  const createSession = mock(async () => ({
     id: "cs_test_created",
     url: "https://checkout.stripe.com/c/pay/cs_test_created",
   }))

@@ -34,10 +34,10 @@ type FlagRow = { key?: string; enabled: boolean; config: Record<string, unknown>
 let listRows: FlagRow[] = []
 let lockedRows: FlagRow[] = []
 
-const dbSelectForUpdate = mock((_mode?: unknown) => undefined)
+const dbSelectForUpdate = mock(() => undefined)
 const dbSelectLimit = mock(async (): Promise<FlagRow[]> => lockedRows)
 
-function limitWithForUpdate(_n?: unknown) {
+function limitWithForUpdate() {
   const pending = Promise.resolve(dbSelectLimit())
   return Object.assign(pending, {
     for: (mode?: unknown) => {
@@ -47,8 +47,8 @@ function limitWithForUpdate(_n?: unknown) {
   })
 }
 
-const dbSelect = mock((_fields?: unknown) => ({
-  from: (_table?: unknown) => {
+const dbSelect = mock(() => ({
+  from: () => {
     const pending = Promise.resolve(listRows.slice())
     return Object.assign(pending, {
       where: () => ({
@@ -63,8 +63,8 @@ function installSelect() {
   dbSelectLimit.mockReset()
   dbSelectLimit.mockImplementation(async () => lockedRows)
   dbSelect.mockReset()
-  dbSelect.mockImplementation((_fields?: unknown) => ({
-    from: (_table?: unknown) => {
+  dbSelect.mockImplementation(() => ({
+    from: () => {
       const pending = Promise.resolve(listRows.slice())
       return Object.assign(pending, {
         where: () => ({

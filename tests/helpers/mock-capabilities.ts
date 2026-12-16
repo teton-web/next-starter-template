@@ -16,8 +16,8 @@ export {
   sanitizeCapabilities,
 }
 
-export const checkCapability = mock(async (_userId: string, _capability: Capability) => false)
-export const getUserCapabilities = mock(async (_userId: string): Promise<Capability[]> => [])
+export const checkCapability = mock<(id: string, value: Capability) => Promise<boolean>>(async () => false)
+export const getUserCapabilities = mock<(id: string) => Promise<Capability[]>>(async (): Promise<Capability[]> => [])
 
 /**
  * Full `@/lib/auth/capabilities` ESM surface for `mock.module`.

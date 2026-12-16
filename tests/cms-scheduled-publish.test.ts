@@ -43,7 +43,7 @@ const plus61s = new Date(now.getTime() + 61_000)
 const past = new Date("2026-08-28T11:00:00.000Z")
 const future = new Date("2026-08-28T13:00:00.000Z")
 
-const revalidatePublic = mock((_scope?: unknown) => undefined)
+const revalidatePublic = mock(() => undefined)
 mock.module("@/lib/cache/public-cache", () => ({
   revalidatePublic,
 }))
@@ -69,7 +69,7 @@ function row(partial: Partial<CmsRow> & Pick<CmsRow, "id">): CmsRow {
 let dueRows: CmsRow[] = []
 let updates: Array<{ table: unknown; values: Record<string, unknown> }> = []
 let committedUpdates: Array<{ table: unknown; values: Record<string, unknown> }> = []
-const dbSelectForUpdate = mock((_mode?: unknown, _config?: unknown) => undefined)
+const dbSelectForUpdate = mock(() => undefined)
 const rootUpdate = mock(() => {
   throw new Error("update outside transaction")
 })
@@ -95,7 +95,7 @@ function dueSelectChain() {
   return chain
 }
 
-const dbSelect = mock((_fields?: unknown) => dueSelectChain())
+const dbSelect = mock(() => dueSelectChain())
 const txUpdate = mock((table: unknown) => ({
   set(values: Record<string, unknown>) {
     const call = { table, values }
@@ -186,7 +186,7 @@ function cmsSelectChain() {
             : latestRevisionRows
       return Object.assign(Promise.resolve(rows), chain)
     },
-    limit(_n?: number) {
+    limit() {
       if (table === cmsEntries) return Promise.resolve(entryRows)
       return Promise.resolve(latestRevisionRows)
     },
@@ -194,7 +194,7 @@ function cmsSelectChain() {
   return chain
 }
 
-const cmsSelect = mock((_fields?: unknown) => cmsSelectChain())
+const cmsSelect = mock(() => cmsSelectChain())
 const cmsUpdate = mock((table: unknown) => ({
   set(values: Record<string, unknown>) {
     updates.push({ table, values })
@@ -205,7 +205,7 @@ const cmsUpdate = mock((table: unknown) => ({
     }
   },
 }))
-const cmsDelete = mock((_table: unknown) => ({
+const cmsDelete = mock(() => ({
   where() {
     return undefined
   },
@@ -426,7 +426,7 @@ describe("runScheduledPublishWorker", () => {
     })
     resetSharedDbInsert()
     dbSelect.mockReset()
-    dbSelect.mockImplementation((_fields?: unknown) => dueSelectChain())
+    dbSelect.mockImplementation(() => dueSelectChain())
     txUpdate.mockReset()
     txUpdate.mockImplementation((table: unknown) => ({
       set(values: Record<string, unknown>) {
@@ -618,7 +618,7 @@ describe("PATCH /api/admin/cms/:id publishAt", () => {
     checkCapability.mockImplementation(async () => true)
     resetSharedDbInsert()
     cmsSelect.mockReset()
-    cmsSelect.mockImplementation((_fields?: unknown) => cmsSelectChain())
+    cmsSelect.mockImplementation(() => cmsSelectChain())
     cmsUpdate.mockReset()
     cmsUpdate.mockImplementation((table: unknown) => ({
       set(values: Record<string, unknown>) {
@@ -849,7 +849,7 @@ describe("listPublishedEntries live filter", () => {
       row({ id: "draft", status: "draft", publishAt: past, publishedAt: null }),
     ]
     Object.assign(mockedDb, {
-      select: mock((_fields?: unknown) => cmsSelectChain()),
+      select: mock(() => cmsSelectChain()),
     })
     const listed = await listPublishedEntries("article")
     expect(listed.map((entry) => entry.id)).toEqual(["live"])

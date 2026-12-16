@@ -2,13 +2,13 @@ import { mock } from "bun:test"
 import { authMockExports } from "./mock-auth"
 import { capabilitiesMockExports } from "./mock-capabilities"
 
-export const dbInsertValues = mock(async (_row: unknown) => undefined)
-export const dbInsertOnConflictDoUpdate = mock(async (_opts?: unknown) => undefined)
-export const dbInsertOnConflictDoNothing = mock(async (_opts?: unknown) => undefined)
+export const dbInsertValues = mock<(input?: unknown) => Promise<void>>(async () => undefined)
+export const dbInsertOnConflictDoUpdate = mock<(input?: unknown) => Promise<void>>(async () => undefined)
+export const dbInsertOnConflictDoNothing = mock<(input?: unknown) => Promise<void>>(async () => undefined)
 
 function thenableInsert(pending: Promise<unknown>) {
   return Object.assign(pending, {
-    returning: (_fields?: unknown) => pending,
+    returning: () => pending,
     onConflictDoUpdate: (opts?: unknown) => {
       dbInsertOnConflictDoUpdate(opts)
       return thenableInsert(pending)
@@ -20,7 +20,7 @@ function thenableInsert(pending: Promise<unknown>) {
   })
 }
 
-function insertBuilder(_table: unknown) {
+function insertBuilder() {
   return {
     values(row: unknown) {
       return thenableInsert(Promise.resolve(dbInsertValues(row)))
@@ -28,7 +28,7 @@ function insertBuilder(_table: unknown) {
   }
 }
 
-export const dbInsert = mock((_table: unknown) => insertBuilder(_table))
+export const dbInsert = mock(insertBuilder)
 export const dbExecute = mock(async () => {
   throw new Error("use memory rate limit")
 })
@@ -54,7 +54,7 @@ export function resetSharedDbInsert() {
   dbInsertOnConflictDoUpdate.mockReset()
   dbInsertOnConflictDoNothing.mockReset()
   dbInsert.mockReset()
-  dbInsert.mockImplementation((_table: unknown) => insertBuilder(_table))
+  dbInsert.mockImplementation(insertBuilder)
   dbInsertValues.mockImplementation(async () => undefined)
   dbInsertOnConflictDoUpdate.mockImplementation(async () => undefined)
   dbInsertOnConflictDoNothing.mockImplementation(async () => undefined)

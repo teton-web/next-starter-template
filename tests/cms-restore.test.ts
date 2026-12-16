@@ -112,7 +112,7 @@ describe("cms restore UI source", () => {
 
 const getSession = mock(async (): Promise<{ user: { id: string } } | null> => null)
 const checkCapability = mock(async () => false)
-const revalidatePublic = mock((_scope?: unknown) => undefined)
+const revalidatePublic = mock(() => undefined)
 
 mock.module("@/lib/auth", () => authMockExports({ getSession }))
 mock.module("@/lib/auth/capabilities", () => capabilitiesMockExports({ checkCapability }))
@@ -128,7 +128,7 @@ let restoreRevisionRows: unknown[] = []
 let latestRevisionRows: Array<{ revisionNumber: number }> = []
 let updates: UpdateCall[] = []
 let deletes: unknown[] = []
-const dbSelectForUpdate = mock((_mode?: unknown) => undefined)
+const dbSelectForUpdate = mock(() => undefined)
 
 function selectChain() {
   let table: unknown
@@ -148,7 +148,7 @@ function selectChain() {
       ordered = true
       return chain
     },
-    limit(_n?: number) {
+    limit() {
       const rows =
         table === cmsEntries
           ? occupancyRows
@@ -169,7 +169,7 @@ function selectChain() {
   return chain
 }
 
-const dbSelect = mock((_fields?: unknown) => selectChain())
+const dbSelect = mock(() => selectChain())
 const dbUpdate = mock((table: unknown) => ({
   set(values: Record<string, unknown>) {
     updates.push({ table, values })
@@ -237,7 +237,7 @@ describe("POST /api/admin/cms/:id/restore", () => {
     latestRevisionRows = [{ revisionNumber: 2 }]
     getSession.mockImplementation(async () => ({ user: { id: "editor-1" } }))
     checkCapability.mockImplementation(async () => true)
-    dbSelect.mockImplementation((_fields?: unknown) => selectChain())
+    dbSelect.mockImplementation(() => selectChain())
     dbUpdate.mockImplementation((table: unknown) => ({
       set(values: Record<string, unknown>) {
         updates.push({ table, values })

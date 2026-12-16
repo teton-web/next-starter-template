@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
 import { dbInsert, mockedDb, resetSharedDbExecute, resetSharedDbInsert, setDbTransaction } from "./helpers/mock-db"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { hasCapability, sanitizeCapabilities } from "@/lib/auth/capabilities-pure"
+import { hasCapability } from "@/lib/auth/capabilities-pure"
 import { authMockExports } from "./helpers/mock-auth"
 import { capabilitiesMockExports } from "./helpers/mock-capabilities"
 import {
@@ -284,9 +284,7 @@ describe("invite copy and public register", () => {
 
 const getSession = mock(async (): Promise<{ user: { id: string } } | null> => null)
 const checkCapability = mock(async () => false)
-const sendWelcomeEmail = mock(
-  async (_input: { user: { email: string; name?: string | null }; url: string }) => undefined,
-)
+const sendWelcomeEmail = mock<typeof import("@/lib/auth").sendWelcomeEmail>(async () => undefined)
 function isResendConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)
 }

@@ -16,7 +16,7 @@ import { waitlistEntries } from "@/lib/db/schema"
 import { resetMemoryRateLimits } from "@/lib/services/rate-limit"
 import { isUniqueViolation } from "@/lib/waitlist/unique-pure"
 
-const sendWaitlistConfirmation = mock(async (_input: { email: string; name?: string | null }) => undefined)
+const sendWaitlistConfirmation = mock<(_input: { email: string; name?: string | null }) => Promise<void>>(async () => undefined)
 
 mock.module("@/lib/waitlist/notify", () => ({
   sendWaitlistConfirmation,

@@ -19,7 +19,7 @@ const dbSelectLimit = mock(async (): Promise<FlagRow[]> => [])
 const dbSelectImpl = mock(() => ({
   from: () => ({
     where: () => ({
-      limit: (_n?: unknown) => Promise.resolve(dbSelectLimit()),
+      limit: () => Promise.resolve(dbSelectLimit()),
     }),
   }),
 }))
@@ -31,7 +31,7 @@ function installFlagSelect(rows: FlagRow[] = []) {
   dbSelectImpl.mockImplementation(() => ({
     from: () => ({
       where: () => ({
-        limit: (_n?: unknown) => Promise.resolve(dbSelectLimit()),
+        limit: () => Promise.resolve(dbSelectLimit()),
       }),
     }),
   }))

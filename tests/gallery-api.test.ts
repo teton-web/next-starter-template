@@ -18,7 +18,7 @@ import { DUPLICATE_ALBUM_ASSET_MESSAGE } from "@/lib/gallery/unique-pure"
 
 const getSession = mock(async (): Promise<{ user: { id: string } } | null> => null)
 const checkCapability = mock(async () => false)
-const revalidatePublic = mock((_scope?: unknown) => undefined)
+const revalidatePublic = mock(() => undefined)
 
 mock.module("@/lib/auth", () => authMockExports({ getSession }))
 mock.module("@/lib/auth/capabilities", () => capabilitiesMockExports({ checkCapability }))
@@ -158,7 +158,7 @@ const dbUpdate = mock((table: unknown) => ({
   },
 }))
 
-const dbDelete = mock((_table: unknown) => ({
+const dbDelete = mock(() => ({
   where() {
     return Promise.resolve([])
   },
@@ -198,7 +198,7 @@ function installDb() {
     },
   }))
   dbDelete.mockReset()
-  dbDelete.mockImplementation((_table: unknown) => ({
+  dbDelete.mockImplementation(() => ({
     where() {
       return Promise.resolve([])
     },

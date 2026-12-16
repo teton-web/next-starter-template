@@ -19,7 +19,7 @@ import { auditLogs, mediaAssets, mediaUsages } from "@/lib/db/schema"
 const getSession = mock(async (): Promise<{ user: { id: string } } | null> => null)
 const checkCapability = mock(async () => false)
 const storagePut = mock(async (key: string) => ({ key, url: `https://cdn.test/${key}` }))
-const storageDelete = mock(async (_key: string) => undefined)
+const storageDelete = mock(async () => undefined)
 
 mock.module("@/lib/auth", () => authMockExports({ getSession }))
 mock.module("@/lib/auth/capabilities", () => capabilitiesMockExports({ checkCapability }))
@@ -38,7 +38,7 @@ let assetRows: unknown[] = []
 let usageRows: unknown[] = []
 let updates: UpdateCall[] = []
 
-const dbSelectForUpdate = mock((_mode?: unknown) => undefined)
+const dbSelectForUpdate = mock(() => undefined)
 
 function selectChain() {
   let table: unknown
@@ -60,7 +60,7 @@ function selectChain() {
     },
     limit: limitWithForUpdate,
   }
-  function limitWithForUpdate(_n?: number) {
+  function limitWithForUpdate() {
     const pending = Promise.resolve(rows())
     return Object.assign(pending, {
       for(mode?: unknown) {
@@ -72,7 +72,7 @@ function selectChain() {
   return chain
 }
 
-const dbSelect = mock((_fields?: unknown) => selectChain())
+const dbSelect = mock(() => selectChain())
 const dbUpdate = mock((table: unknown) => ({
   set(values: Record<string, unknown>) {
     updates.push({ table, values })
@@ -164,7 +164,7 @@ describe("POST /api/admin/media/:id/crop", () => {
     checkCapability.mockImplementation(async () => true)
     storagePut.mockImplementation(async (key: string) => ({ key, url: `https://cdn.test/${key}` }))
     storageDelete.mockImplementation(async () => undefined)
-    dbSelect.mockImplementation((_fields?: unknown) => selectChain())
+    dbSelect.mockImplementation(() => selectChain())
     dbUpdate.mockImplementation((table: unknown) => ({
       set(values: Record<string, unknown>) {
         updates.push({ table, values })
