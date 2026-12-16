@@ -109,7 +109,9 @@ export default async function AdminPage() {
               <Link href="/admin/audit">View audit</Link>
             </Button>
           </div>
-          {auditLogs.length === 0 ? (
+          {!auditLogs ? (
+            <p role="alert">Activity is unavailable. <Link className="underline" href="/admin/audit">Retry in audit history</Link></p>
+          ) : auditLogs.length === 0 ? (
             <p className="text-sm text-muted-foreground">No recent activity yet.</p>
           ) : (
             <ul className="divide-y rounded-lg border">

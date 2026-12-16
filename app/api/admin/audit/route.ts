@@ -17,7 +17,9 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url)
     const result = await listAuditLogs(searchParams)
-    return jsonOk(result)
+    const response = jsonOk(result)
+    response.headers.set("Cache-Control", "private, no-store")
+    return response
   } catch (error) {
     return errorResponse(error)
   }

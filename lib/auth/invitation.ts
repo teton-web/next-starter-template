@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm"
 import bcrypt from "bcryptjs"
 import { db } from "@/lib/db"
 import { accounts, sessions, users, verifications } from "@/lib/db/schema"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { HttpError } from "@/lib/api/http-error"
 import { sanitizeCapabilities } from "./capabilities-pure"
 import { GENERIC_INVITE_ERROR, inviteExistingDecision, WELCOME_EMAIL_ERROR, WELCOME_TOKEN_TTL_MS } from "./admin-users-pure"
@@ -13,7 +13,7 @@ import { setPasswordPageUrl } from "./reset-password-url-pure"
 type Invite = { email: string; name: string; capabilities: string[]; replacePendingId?: string }
 type Send = (input: { user: { email: string; name: string }; url: string }) => Promise<void>
 
-export async function issueInvitation(parsed: Invite, actorUserId: string, request: Request, send?: Send) {
+export async function issueInvitation(parsed: Invite, actorUserId: string, send?: Send) {
   const email = parsed.email.toLowerCase()
   const token = randomBytes(24).toString("base64url")
   const origin = process.env.AUTH_URL || process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || ""
@@ -53,7 +53,6 @@ export async function issueInvitation(parsed: Invite, actorUserId: string, reque
     await writeAuditLog({
       actorUserId, action: "invite", entityType: "user", entityId: id,
       metadata: { operation: decision, capabilities, delivery: send ? "email" : "manual" },
-      ...auditClientMeta(request),
     }, tx)
     // Last step before commit. An unaccepted replacement rolls back the previous link and access.
     if (send) {

@@ -12,7 +12,7 @@ const tiny = async () => sharp({ create: { width: 5, height: 5, channels: 3, bac
 
 function setup() {
   const put = mock(async (path: string) => ({ pathname: path, url: "/" + path }))
-  const del = mock(async (_key: string) => undefined)
+  const del = mock(async (path: string) => { expect(path).toStartWith("media/") })
   const driver = createBlobDriver("test", { put, del })
   dbExecute.mockImplementation(async () => ({ rows: [] }))
   return { driver, put, del }
@@ -84,7 +84,7 @@ describe("media write recovery", () => {
       ],
       cursor: cursor ? undefined : "more", hasMore: !cursor,
     }))
-    const report = mock((_key: string) => {})
+    const report = mock((path: string) => { expect(path).toStartWith("media/") })
     const stats = await reconcileMedia(blobInventory("test", list), report, +recent, async () => new Set([key]))
     expect(list).toHaveBeenCalledTimes(2)
     expect(stats).toEqual({ examined: 4, skipped: 2, referenced: 1, candidates: 1, candidateBytes: 5 })

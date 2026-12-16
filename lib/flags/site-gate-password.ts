@@ -75,12 +75,5 @@ export function auditSafeFlagConfig(
     hasPassword ||
     Object.hasOwn(source, SITE_GATE_PASSWORD_HASH_KEY) ||
     Object.hasOwn(source, "password")
-  const next: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(source)) {
-    if (key === "password" || key === SITE_GATE_PASSWORD_HASH_KEY) continue
-    if (/password|secret|hash|token/i.test(key)) continue
-    next[key] = value
-  }
-  if (hadSecret) next.hasPassword = hasPassword
-  return next
+  return hadSecret ? { hasPassword } : {}
 }

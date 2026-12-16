@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { cmsEntries, cmsRevisions, mediaAssets, mediaUsages, users } from "@/lib/db/schema"
 import { jsonOk, parseJson, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { claimPath, lockEntry, publicationFor, publishSnapshot, recordRevision, replaceHeroUsage, withdrawSnapshot } from "@/lib/cms/publication"
 import { sanitizeCmsHtml } from "@/lib/cms/sanitize"
 import { canHardDeleteCmsEntry } from "@/lib/cms/delete-pure"
@@ -107,7 +107,7 @@ export async function patchCmsEntryResponse(
     if (parsed instanceof Response) return parsed
     if (parsed.restoreRevisionId) {
       const restored = await restoreCmsRevision({
-        entryId: id, version: parsed.version, revisionId: parsed.restoreRevisionId, userId, request,
+        entryId: id, version: parsed.version, revisionId: parsed.restoreRevisionId, userId,
       })
       return jsonOk({ success: true, ...restored })
     }
@@ -159,7 +159,6 @@ export async function patchCmsEntryResponse(
       await writeAuditLog({
         actorUserId: userId, action: "update", entityType: "cms_entry", entityId: id,
         metadata: { operation, version: saved.version, redirect: renamed && publish && next.redirectPrevious },
-        ...auditClientMeta(request),
       }, tx)
       return { status, routePath, version: saved.version, publishAt, entryType: entry.entryType, wasLive: !!live }
     })
@@ -192,7 +191,6 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
       await tx.delete(cmsEntries).where(eq(cmsEntries.id, id))
       await writeAuditLog({
         actorUserId: userId, action: "delete", entityType: "cms_entry", entityId: id,
-        ...auditClientMeta(request),
       }, tx)
     })
     return jsonOk({ success: true })

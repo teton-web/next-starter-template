@@ -71,12 +71,13 @@ export async function listRecentAuditLogs(limit = HOME_LIMIT) {
         entityId: auditLogs.entityId,
         createdAt: auditLogs.createdAt,
         actorEmail: users.email,
+        actorKind: auditLogs.actorKind,
       })
       .from(auditLogs)
       .leftJoin(users, eq(auditLogs.actorUserId, users.id))
-      .orderBy(desc(auditLogs.createdAt))
+      .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
       .limit(clampLimit(limit, HOME_LIMIT))
   } catch {
-    return []
+    return null
   }
 }

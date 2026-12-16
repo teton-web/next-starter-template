@@ -8,6 +8,7 @@ export const verifications = pgTable("verifications", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => ({
+  expiresIdx: index("idx_verifications_expires").on(table.expiresAt),
   identifierIdx: index("idx_verifications_identifier").on(table.identifier),
 }))
 

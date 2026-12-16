@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm"
 import { mediaAssets, mediaUsages } from "@/lib/db/schema"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { HttpError } from "@/lib/api/http-error"
 import { trackEvent } from "@/lib/analytics"
 import { cropDerivativeFilename, cropSaveMode } from "@/lib/media/crop-save"
@@ -13,7 +13,6 @@ import { withMediaWrite } from "./writes"
 export async function saveCroppedMedia(input: {
   assetId: string
   userId: string
-  request: Request
   validated: ValidatedUpload
   bytes: Buffer
   driver: StorageDriver
@@ -63,7 +62,6 @@ export async function saveCroppedMedia(input: {
           entityType: "media_asset",
           entityId: asset.id,
           metadata: { crop: true, mode },
-          ...auditClientMeta(input.request),
         },
         tx,
       )
@@ -111,7 +109,6 @@ export async function saveCroppedMedia(input: {
         entityType: "media_asset",
         entityId: newId,
         metadata: { crop: true, mode, sourceAssetId: asset.id },
-        ...auditClientMeta(input.request),
       },
       tx,
     )

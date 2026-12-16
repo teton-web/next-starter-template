@@ -43,7 +43,8 @@
     "preflight": "bun scripts/preflight.ts",
     "preflight:doppler": "doppler run -- bun scripts/preflight.ts",
     "email:preview": "bun scripts/email-preview.ts",
-    "media:reconcile": "doppler run -- bun scripts/media-reconcile.ts"
+    "media:reconcile": "doppler run -- bun scripts/media-reconcile.ts",
+    "retention:report": "doppler run -- bun scripts/retention.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

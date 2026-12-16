@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { cmsEntries } from "@/lib/db/schema"
 import { jsonOk, parseJson, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { getDefaultLocaleId } from "@/lib/cms/queries"
 import { claimPath, recordRevision, replaceHeroUsage } from "@/lib/cms/publication"
 import { slugFromTitle } from "@/lib/cms/slugs"
@@ -55,8 +55,7 @@ export async function POST(request: Request) {
       }).returning()
       if (entry.heroMediaId) await replaceHeroUsage(tx, id, "hero", entry.heroMediaId)
       await recordRevision(tx, entry, userId)
-      await writeAuditLog({ actorUserId: userId, action: "create", entityType: "cms_entry", entityId: id,
-        ...auditClientMeta(request) }, tx)
+      await writeAuditLog({ actorUserId: userId, action: "create", entityType: "cms_entry", entityId: id }, tx)
       return path
     })
     return jsonOk({ id, slug, routePath, version: 1 }, 201)

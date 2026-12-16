@@ -34,6 +34,7 @@ export const cmsEntries = pgTable("cms_entries", {
     table.slug,
   ),
   localeRouteIdx: uniqueIndex("idx_cms_entries_locale_route").on(table.localeId, table.routePath),
+  recentIdx: index("idx_cms_entries_recent").on(table.updatedAt, table.id),
   statusIdx: index("idx_cms_entries_status").on(table.status),
   publishAtIdx: index("idx_cms_entries_publish_at").on(table.publishAt),
 }))

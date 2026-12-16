@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { jsonOk, parseJson } from "@/lib/api/helpers"
 import { errorResponse } from "@/lib/api/http-error"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { requireGalleryAdmin } from "@/lib/gallery/access"
 import { createGalleryAlbum } from "@/lib/gallery/mutations"
 import { listAdminGalleryAlbums, listGalleryLibraryAssets } from "@/lib/gallery/queries"
@@ -45,7 +45,6 @@ export async function POST(request: Request) {
       entityType: "gallery_album",
       entityId: album.id,
       metadata: { slug: album.slug, status: album.status },
-      ...auditClientMeta(request),
     })
     return jsonOk({ album }, 201)
   } catch (error) {

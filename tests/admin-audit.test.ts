@@ -4,7 +4,7 @@ process.env.AUTH_SECRET ??= "ci-placeholder-secret-minimum-32-characters"
 import { beforeEach, describe, expect, mock, test } from "bun:test"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { auditClientMeta } from "@/lib/admin/audit"
+import { auditMetadata, auditFilters } from "@/lib/admin/audit"
 import { forbiddenUnlessAllowed } from "@/lib/api/helpers"
 import { hasCapability } from "@/lib/auth/capabilities-pure"
 import { authMockExports } from "./helpers/mock-auth"
@@ -16,27 +16,23 @@ function read(rel: string) {
   return readFileSync(join(root, rel), "utf8")
 }
 
-describe("auditClientMeta", () => {
-  test("prefers x-forwarded-for and user-agent", () => {
-    const request = new Request("http://localhost/api/admin/audit", {
-      headers: {
-        "x-forwarded-for": "203.0.113.9, 10.0.0.1",
-        "user-agent": "AuditTest/1.0",
-      },
-    })
-    expect(auditClientMeta(request)).toEqual({
-      ipAddress: "203.0.113.9",
-      userAgent: "AuditTest/1.0",
-    })
+describe("audit privacy", () => {
+  test("only typed operations, counts and redacted settings survive", () => {
+    expect(auditMetadata({
+      operation: "archive", requested: 4, affected: 3, excluded: -1, outcome: "partial",
+      email: "editor@example.com", body: "private", ipAddress: "203.0.113.9",
+      token: "private", passwordHash: "private", inquiry: "private", slug: "private",
+      config: { old: { value: "private" }, new: { password: "private", hasPassword: true } },
+    })).toEqual({ operation: "archive", requested: 4, affected: 3, outcome: "partial",
+      config: { old: {}, new: { hasPassword: true } } })
+    expect(auditMetadata({ state: "private", operation: "arbitrary", config: "private" })).toBeNull()
   })
 
-  test("falls back to session ip/ua when headers are missing", () => {
-    expect(
-      auditClientMeta(undefined, { ipAddress: "198.51.100.2", userAgent: "session-ua" }),
-    ).toEqual({
-      ipAddress: "198.51.100.2",
-      userAgent: "session-ua",
-    })
+  test("accepts valid UTC dates and resource IDs, rejects reversed dates and free-form text", () => {
+    for (const bad of ["from=2026-02-29", "through=2026-01-01&from=2026-01-02", "actor=user@example.com", "id=Bad%20ID", "action=anything"]) {
+      expect(auditFilters(new URLSearchParams(bad)).success).toBe(false)
+    }
+    expect(auditFilters(new URLSearchParams("resource=cms_entry&action=update&outcome=success&from=2026-01-01&actor=abc-1")).success).toBe(true)
   })
 })
 
@@ -83,8 +79,8 @@ describe("audit source", () => {
     expect(writer).toContain('"login"')
     expect(writer).toContain('"logout"')
     expect(writer).toContain('"invite"')
-    expect(writer).toContain("ipAddress")
-    expect(writer).toContain("userAgent")
+    expect(writer).not.toContain("ipAddress")
+    expect(writer).not.toContain("userAgent")
     expect(writer).toContain("writeAuditLogSafe")
     expect(auth).toContain('action: "login"')
     expect(auth).toContain('action: "logout"')

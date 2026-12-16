@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { mailDeliveries, contactInquiries, waitlistEntries } from "@/lib/db/schema"
 import { jsonOk, parseJson, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
-import { auditClientMeta, writeAuditLogSafe } from "@/lib/admin/audit"
+import { writeAuditLogSafe } from "@/lib/admin/audit"
 import { deliveryId } from "@/lib/mail/delivery"
 import { notifyContact, notifyWaitlist } from "@/lib/mail/notifications"
 import { checkRateLimit, tooManyRequestsResponse } from "@/lib/services/rate-limit"
@@ -37,7 +37,9 @@ export async function POST(request: Request) {
     }
     await writeAuditLogSafe({
       actorUserId: userId, action: "update", entityType: "mail_delivery", entityId: id,
-      metadata: { kind, state, operation: "retry" }, ...auditClientMeta(request),
+      metadata: { kind, state, operation: "retry" },
+      outcome: ["accepted", "delivered"].includes(state) ? "success" :
+        ["pending", "sending", "disabled", "suppressed"].includes(state) ? "skipped" : "failed",
     })
     return jsonOk({ state })
   } catch (error) {

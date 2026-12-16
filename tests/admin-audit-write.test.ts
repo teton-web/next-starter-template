@@ -21,8 +21,6 @@ describe("writeAuditLogSafe", () => {
       action: "login",
       entityType: "user",
       entityId: "user-1",
-      ipAddress: "203.0.113.9",
-      userAgent: "AuditTest/1.0",
     })
     expect(dbInsert).toHaveBeenCalled()
     expect(dbInsertValues).toHaveBeenCalled()
@@ -31,8 +29,10 @@ describe("writeAuditLogSafe", () => {
     expect(row.action).toBe("login")
     expect(row.entityType).toBe("user")
     expect(row.entityId).toBe("user-1")
-    expect(row.ipAddress).toBe("203.0.113.9")
-    expect(row.userAgent).toBe("AuditTest/1.0")
+    expect(row.ipAddress).toBeUndefined()
+    expect(row.userAgent).toBeUndefined()
+    expect(row.actorKind).toBe("member")
+    expect(row.outcome).toBe("success")
   })
 
   test("swallows insert failures so login can continue", async () => {

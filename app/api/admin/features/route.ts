@@ -112,7 +112,6 @@ export async function PATCH(request: Request) {
         enabled: parsed.enabled,
         config,
         actorUserId,
-        request,
       })
     } catch (error) {
       mapMutateError(error)

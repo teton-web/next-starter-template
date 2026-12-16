@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     if (parsed instanceof Response) return parsed
 
     try {
-      const invitation = await issueInvitation(parsed, actorUserId, request,
+      const invitation = await issueInvitation(parsed, actorUserId,
         isResendConfigured() ? sendWelcomeEmail : undefined)
       return jsonOk(invitation, 201)
     } catch (error) {

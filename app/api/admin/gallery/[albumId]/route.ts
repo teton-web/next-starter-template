@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { jsonOk, parseJson } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { requireGalleryAdmin } from "@/lib/gallery/access"
 import { deleteGalleryAlbum, updateGalleryAlbum } from "@/lib/gallery/mutations"
 import { getAdminGalleryAlbum } from "@/lib/gallery/queries"
@@ -58,7 +58,6 @@ export async function PATCH(
         ...(published ? { published: true } : {}),
         ...(body.status === "draft" && result.previousStatus === "published" ? { unpublished: true } : {}),
       },
-      ...auditClientMeta(request),
     })
     return jsonOk({ album: result.album })
   } catch (error) {
@@ -67,7 +66,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ albumId: string }> },
 ) {
   try {
@@ -84,7 +83,6 @@ export async function DELETE(
       entityType: "gallery_album",
       entityId: album.id,
       metadata: { slug: album.slug },
-      ...auditClientMeta(request),
     })
     return jsonOk({ success: true })
   } catch (error) {

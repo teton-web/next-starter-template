@@ -48,7 +48,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const result = await saveCroppedMedia({
       assetId: id,
       userId,
-      request,
       validated: validated.value,
       bytes: Buffer.from(await (file as File).arrayBuffer()),
       driver,

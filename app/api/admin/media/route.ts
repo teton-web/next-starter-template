@@ -5,7 +5,7 @@ import { db } from "@/lib/db"
 import { mediaAssets, mediaUsages } from "@/lib/db/schema"
 import { jsonOk, parseJson, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { getStorageDriver, storageNotConfiguredMessage } from "@/lib/storage"
 import { withMediaWrite } from "@/lib/media/writes"
 import { persistMediaObject } from "@/lib/media/persist"
@@ -93,7 +93,6 @@ export async function POST(request: NextRequest) {
       })
       await writeAuditLog({
         actorUserId: userId, action: "create", entityType: "media_asset", entityId: id,
-        ...auditClientMeta(request),
       }, tx)
       return uploaded
     })
@@ -146,7 +145,6 @@ export async function PATCH(request: NextRequest) {
       await writeAuditLog({
         actorUserId: userId, action: "update", entityType: "media_asset", entityId: id,
         metadata: { operation: archived === true ? "archive" : archived === false ? "restore" : "edit" },
-        ...auditClientMeta(request),
       }, tx)
     })
     return jsonOk({ success: true })
@@ -175,7 +173,6 @@ export async function DELETE(request: NextRequest) {
       await tx.delete(mediaAssets).where(eq(mediaAssets.id, id))
       await writeAuditLog({
         actorUserId: userId, action: "delete", entityType: "media_asset", entityId: id,
-        ...auditClientMeta(request),
       }, tx)
     })
     return jsonOk({ success: true })

@@ -22,6 +22,7 @@ export function formatAuditSummary(log: {
   entityType: string | null
   entityId: string | null
   actorEmail: string | null
+  actorKind?: string | null
 }): string {
   const omitUserId =
     log.entityType === "user" &&
@@ -30,6 +31,6 @@ export function formatAuditSummary(log: {
   const entity = omitUserId
     ? ""
     : [log.entityType, log.entityId].filter(Boolean).join(" ")
-  const actor = log.actorEmail ?? "system"
+  const actor = log.actorEmail ?? (log.actorKind === "member" ? "Deleted account" : log.actorKind === null ? "Unknown actor" : "system")
   return entity ? `${log.action} ${entity} · ${actor}` : `${log.action} · ${actor}`
 }

@@ -45,7 +45,7 @@ async function main() {
     assert.deepEqual(await scan(), originalKeys)
     const { rows: [user] } = await client.query("select id from users where deleted_at is null limit 1")
     const crop = () => saveCroppedMedia({
-      assetId: "original", userId: user.id, request: new Request("http://localhost"), driver, bytes,
+      assetId: "original", userId: user.id, driver, bytes,
       validated: { kind: "image", extension: "png", contentType: "image/png", safeFilename: "crop.png", sizeBytes: bytes.length },
     })
     await client.query("alter table audit_logs add constraint sample_crop_failure check (entity_type <> 'media_asset') not valid")

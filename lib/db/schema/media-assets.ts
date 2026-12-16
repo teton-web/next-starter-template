@@ -31,6 +31,8 @@ export const mediaAssets = pgTable("media_assets", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => ({
   storageKeyUniqueIdx: uniqueIndex("uq_media_assets_storage_key").on(table.storageKey),
+  recentIdx: index("idx_media_assets_recent").on(table.createdAt, table.id),
+  thumbnailIdx: index("idx_media_assets_thumbnail").on(table.thumbnailKey),
   kindIdx: index("idx_media_assets_kind").on(table.kind),
   archivedIdx: index("idx_media_assets_archived").on(table.archivedAt),
 }))

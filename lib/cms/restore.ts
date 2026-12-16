@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { cmsEntries, cmsRevisions } from "@/lib/db/schema"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { HttpError } from "@/lib/api/http-error"
 import { sanitizeCmsHtml } from "@/lib/cms/sanitize"
 import { parseCmsRevisionSnapshot, workingDraftFromRevision } from "./restore-pure"
@@ -12,7 +12,6 @@ export async function restoreCmsRevision(input: {
   revisionId: string
   version: number
   userId: string
-  request: Request
 }) {
   return db.transaction(async (tx) => {
     const entry = await lockEntry(tx, input.entryId, input.version)
@@ -32,7 +31,6 @@ export async function restoreCmsRevision(input: {
     await writeAuditLog({
       actorUserId: input.userId, action: "update", entityType: "cms_entry", entityId: entry.id,
       metadata: { operation: "restore", fromRevisionNumber: revision.revisionNumber, version: saved.version },
-      ...auditClientMeta(input.request),
     }, tx)
     return { status: saved.status, routePath, version: saved.version }
   })

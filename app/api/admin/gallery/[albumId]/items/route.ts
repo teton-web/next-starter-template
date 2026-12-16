@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { jsonOk, parseJson } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { requireGalleryAdmin } from "@/lib/gallery/access"
 import {
   addGalleryAlbumItem,
@@ -43,7 +43,6 @@ export async function POST(
       entityType: "gallery_album_item",
       entityId: `${albumId}:${body.mediaAssetId}`,
       metadata: { albumId, mediaAssetId: body.mediaAssetId, sortOrder: item.sortOrder },
-      ...auditClientMeta(request),
     })
     return jsonOk({ item }, 201)
   } catch (error) {
@@ -72,7 +71,6 @@ export async function PATCH(
       entityType: "gallery_album_item",
       entityId: `${albumId}:${body.mediaAssetId}`,
       metadata: { albumId, mediaAssetId: body.mediaAssetId, sortOrder: item.sortOrder },
-      ...auditClientMeta(request),
     })
     return jsonOk({ item })
   } catch (error) {
@@ -106,7 +104,6 @@ export async function DELETE(
       entityType: "gallery_album_item",
       entityId: `${albumId}:${mediaAssetId}`,
       metadata: { albumId, mediaAssetId },
-      ...auditClientMeta(request),
     })
     return jsonOk({ success: true })
   } catch (error) {

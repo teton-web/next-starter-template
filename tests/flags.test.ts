@@ -481,7 +481,7 @@ describe("setFeatureFlag", () => {
       key: "waitlist",
       old: false,
       new: true,
-      config: { old: { note: "kept" }, new: { note: "kept" } },
+      config: { old: {}, new: {} },
     })
   })
 
@@ -596,8 +596,8 @@ describe("setFeatureFlag", () => {
       old: true,
       new: true,
       config: {
-        old: { note: "kept", hasPassword: true },
-        new: { note: "kept", hasPassword: true },
+        old: { hasPassword: true },
+        new: { hasPassword: true },
       },
     })
     const serialized = JSON.stringify(auditRow)

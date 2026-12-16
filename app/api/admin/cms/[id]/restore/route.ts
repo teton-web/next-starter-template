@@ -29,7 +29,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       revisionId: parsed.revisionId,
       version: parsed.version,
       userId,
-      request,
     })
     return jsonOk({ success: true, ...result })
   } catch (error) {

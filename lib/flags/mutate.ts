@@ -1,7 +1,7 @@
 import "server-only"
 
 import { eq } from "drizzle-orm"
-import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
+import { writeAuditLog } from "@/lib/admin/audit"
 import { db } from "@/lib/db"
 import { featureFlags } from "@/lib/db/schema"
 import { FLAG_CATALOG, isFlagKey, isOptionalFlagKey, isPlatformFlagKey, type FlagKey } from "./catalog"
@@ -18,7 +18,6 @@ export type SetFeatureFlagInput = {
   enabled?: boolean
   config?: Record<string, unknown>
   actorUserId?: string | null
-  request?: Request | { headers?: Headers | null } | null
 }
 
 function stableJson(value: unknown): unknown {
@@ -52,7 +51,6 @@ export async function setFeatureFlag(input: SetFeatureFlagInput): Promise<{
   }
 
   const definition = FLAG_CATALOG[key]
-  const { ipAddress, userAgent } = auditClientMeta(input.request)
   const updatedByUserId = input.actorUserId ?? null
 
   const outcome = await db.transaction(async (tx) => {
@@ -115,8 +113,6 @@ export async function setFeatureFlag(input: SetFeatureFlagInput): Promise<{
             new: auditSafeFlagConfig(nextConfig),
           },
         },
-        ipAddress,
-        userAgent,
       },
       tx,
     )
