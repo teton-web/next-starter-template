@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm"
-import { db } from "@/lib/db"
 import { mediaAssets, mediaUsages } from "@/lib/db/schema"
 import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
 import { HttpError } from "@/lib/api/http-error"
@@ -9,23 +8,7 @@ import { persistMediaObject } from "@/lib/media/persist"
 import { mediaObjectKey, type ValidatedUpload } from "@/lib/media/validate-upload"
 import type { StorageDriver } from "@/lib/storage"
 
-async function deleteReplacedCropObjects(
-  driver: StorageDriver,
-  previousKeys: Array<string | null | undefined>,
-  nextKeys: Array<string | null | undefined>,
-) {
-  const keep = new Set(nextKeys.filter((key): key is string => Boolean(key)))
-  const seen = new Set<string>()
-  for (const key of previousKeys) {
-    if (!key || keep.has(key) || seen.has(key)) continue
-    seen.add(key)
-    try {
-      await driver.delete(key)
-    } catch {
-      // leftover object is acceptable; the crop row already committed
-    }
-  }
-}
+import { withMediaWrite } from "./writes"
 
 export async function saveCroppedMedia(input: {
   assetId: string
@@ -35,7 +18,7 @@ export async function saveCroppedMedia(input: {
   bytes: Buffer
   driver: StorageDriver
 }) {
-  const result = await db.transaction(async (tx) => {
+  const result = await withMediaWrite(input.driver, async (tx, objects) => {
     const [asset] = await tx
       .select()
       .from(mediaAssets)
@@ -49,11 +32,10 @@ export async function saveCroppedMedia(input: {
     const mode = cropSaveMode(usageRows.length)
 
     if (mode === "replace") {
-      const previousStorageKey = asset.storageKey
-      const previousThumbnailKey = asset.thumbnailKey
+      objects.retire(asset.storageKey, asset.thumbnailKey)
       const key = mediaObjectKey("image", crypto.randomUUID(), input.validated.safeFilename)
       const persisted = await persistMediaObject(
-        input.driver,
+        objects,
         key,
         input.bytes,
         input.validated.contentType,
@@ -93,17 +75,13 @@ export async function saveCroppedMedia(input: {
         mode: "replace" as const,
         width: persisted.width,
         height: persisted.height,
-        previousStorageKey,
-        previousThumbnailKey,
-        nextStorageKey: persisted.stored.key,
-        nextThumbnailKey: persisted.thumbnailKey,
       }
     }
 
     const newId = crypto.randomUUID()
     const filename = cropDerivativeFilename(input.validated.safeFilename)
     const key = mediaObjectKey("image", newId, filename)
-    const persisted = await persistMediaObject(input.driver, key, input.bytes, input.validated.contentType, "image")
+    const persisted = await persistMediaObject(objects, key, input.bytes, input.validated.contentType, "image")
 
     await tx.insert(mediaAssets).values({
       id: newId,
@@ -147,14 +125,6 @@ export async function saveCroppedMedia(input: {
       height: persisted.height,
     }
   })
-
-  if (result.mode === "replace") {
-    await deleteReplacedCropObjects(
-      input.driver,
-      [result.previousStorageKey, result.previousThumbnailKey],
-      [result.nextStorageKey, result.nextThumbnailKey],
-    )
-  }
 
   if (result.mode === "create") {
     trackEvent("media_upload", { kind: "image" })

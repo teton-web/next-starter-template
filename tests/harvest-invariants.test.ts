@@ -173,7 +173,7 @@ describe("analytics allow-list", () => {
     const media = read("app/api/admin/media/route.ts")
     expect(media).toContain('from "@/lib/analytics"')
     expect(media).toContain('trackEvent("media_upload", { kind: validated.value.kind })')
-    expect(media).toContain("db.insert(mediaAssets)")
+    expect(media).toContain("tx.insert(mediaAssets)")
     expect(read("app/api/upload/route.ts")).toContain('from "@/app/api/admin/media/route"')
     const mediaCalls = media.match(/trackEvent\([^)]*\)/g) ?? []
     expect(mediaCalls).toEqual(['trackEvent("media_upload", { kind: validated.value.kind })'])

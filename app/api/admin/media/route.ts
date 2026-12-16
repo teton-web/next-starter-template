@@ -7,6 +7,7 @@ import { jsonOk, requireCapabilityResponse, requireUserId } from "@/lib/api/help
 import { errorResponse, HttpError } from "@/lib/api/http-error"
 import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
 import { getStorageDriver, storageNotConfiguredMessage } from "@/lib/storage"
+import { withMediaWrite } from "@/lib/media/writes"
 import { persistMediaObject } from "@/lib/media/persist"
 import { mediaObjectKey, validateUploadFile } from "@/lib/media/validate-upload"
 import { mediaLifecycle } from "@/lib/media/lifecycle"
@@ -112,38 +113,30 @@ export async function POST(request: NextRequest) {
     const id = crypto.randomUUID()
     const key = mediaObjectKey(validated.value.kind, id, validated.value.safeFilename)
     const bytes = Buffer.from(await (file as File).arrayBuffer())
-    const persisted = await persistMediaObject(
-      driver,
-      key,
-      bytes,
-      validated.value.contentType,
-      validated.value.kind,
-    )
-
-    const altText = String(form.get("altText") ?? "") || null
-
-    await db.insert(mediaAssets).values({
-      id,
-      storageUrl: persisted.stored.url,
-      storageKey: persisted.stored.key,
-      thumbnailUrl: persisted.thumbnailUrl,
-      thumbnailKey: persisted.thumbnailKey,
-      filename: validated.value.safeFilename,
-      contentType: validated.value.contentType,
-      sizeBytes: validated.value.sizeBytes,
-      width: persisted.width,
-      height: persisted.height,
-      kind: validated.value.kind,
-      altText,
-      uploadedByUserId: userId,
-    })
-
-    await writeAuditLog({
-      actorUserId: userId,
-      action: "create",
-      entityType: "media_asset",
-      entityId: id,
-      ...auditClientMeta(request),
+    const altText = String(form.get("altText") ?? "").trim() || null
+    if (altText && altText.length > 180) throw new HttpError(422, "Shorten the image description.")
+    const persisted = await withMediaWrite(driver, async (tx, objects) => {
+      const uploaded = await persistMediaObject(objects, key, bytes, validated.value.contentType, validated.value.kind)
+      await tx.insert(mediaAssets).values({
+        id,
+        storageUrl: uploaded.stored.url,
+        storageKey: uploaded.stored.key,
+        thumbnailUrl: uploaded.thumbnailUrl,
+        thumbnailKey: uploaded.thumbnailKey,
+        filename: validated.value.safeFilename,
+        contentType: validated.value.contentType,
+        sizeBytes: validated.value.sizeBytes,
+        width: uploaded.width,
+        height: uploaded.height,
+        kind: validated.value.kind,
+        altText,
+        uploadedByUserId: userId,
+      })
+      await writeAuditLog({
+        actorUserId: userId, action: "create", entityType: "media_asset", entityId: id,
+        ...auditClientMeta(request),
+      }, tx)
+      return uploaded
     })
 
     trackEvent("media_upload", { kind: validated.value.kind })
@@ -215,33 +208,21 @@ export async function DELETE(request: NextRequest) {
     const id = request.nextUrl.searchParams.get("id")
     if (!id) throw new HttpError(400, "id is required")
 
-    const [asset] = await db.select().from(mediaAssets).where(eq(mediaAssets.id, id)).limit(1)
-    if (!asset) throw new HttpError(404, "Asset not found")
-
-    const usageRows = await db.select().from(mediaUsages).where(eq(mediaUsages.assetId, id))
-    const life = mediaLifecycle({
-      archivedAt: asset.archivedAt,
-      usageCount: usageRows.length,
-      untrackedUrlRefs: 0,
-    })
-    if (!life.canPurge) {
-      throw new HttpError(409, "Asset must be archived and unused before purge")
-    }
-
     const driver = getStorageDriver()
-    if (driver) {
-      await driver.delete(asset.storageKey)
-      if (asset.thumbnailKey && asset.thumbnailKey !== asset.storageKey) {
-        await driver.delete(asset.thumbnailKey)
+    if (!driver) throw new HttpError(503, storageNotConfiguredMessage())
+    await withMediaWrite(driver, async (tx, objects) => {
+      const [asset] = await tx.select().from(mediaAssets).where(eq(mediaAssets.id, id)).limit(1).for("update")
+      if (!asset) throw new HttpError(404, "Asset not found")
+      const usages = await tx.select({ id: mediaUsages.id }).from(mediaUsages).where(eq(mediaUsages.assetId, id)).limit(1)
+      if (!asset.archivedAt || usages.length) {
+        throw new HttpError(409, "Asset must be archived and unused before purge")
       }
-    }
-    await db.delete(mediaAssets).where(eq(mediaAssets.id, id))
-    await writeAuditLog({
-      actorUserId: userId,
-      action: "delete",
-      entityType: "media_asset",
-      entityId: id,
-      ...auditClientMeta(request),
+      objects.retire(asset.storageKey, asset.thumbnailKey)
+      await tx.delete(mediaAssets).where(eq(mediaAssets.id, id))
+      await writeAuditLog({
+        actorUserId: userId, action: "delete", entityType: "media_asset", entityId: id,
+        ...auditClientMeta(request),
+      }, tx)
     })
     return jsonOk({ success: true })
   } catch (error) {

@@ -3,6 +3,7 @@ process.env.AUTH_SECRET ??= "ci-placeholder-secret-minimum-32-characters"
 
 import {
   dbInsert,
+  dbExecute,
   dbInsertValues,
   mockedDb,
   resetSharedDbInsert,
@@ -151,6 +152,7 @@ describe("POST /api/admin/media/:id/crop", () => {
   beforeEach(() => {
     getSession.mockReset()
     checkCapability.mockReset()
+    dbExecute.mockImplementation(async () => ({ rows: [] }))
     storagePut.mockReset()
     storageDelete.mockReset()
     dbSelect.mockReset()

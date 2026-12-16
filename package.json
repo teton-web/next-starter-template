@@ -42,7 +42,8 @@
     "preview:db": "node scripts/neon-preview.mjs",
     "preflight": "bun scripts/preflight.ts",
     "preflight:doppler": "doppler run -- bun scripts/preflight.ts",
-    "email:preview": "bun scripts/email-preview.ts"
+    "email:preview": "bun scripts/email-preview.ts",
+    "media:reconcile": "doppler run -- bun scripts/media-reconcile.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

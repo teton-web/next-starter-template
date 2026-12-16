@@ -114,6 +114,7 @@ async function main() {
     client = undefined
     step("Mail lifecycle with fake transport", "bun", ["integration/mail.ts"], env, copy.root)
     step("Account lifecycle and rollback", "bun", ["integration/accounts.ts"], env, copy.root)
+    step("Media transactions and reconciliation", "bun", ["integration/media.ts"], env, copy.root)
     const suites = {
       core: { CRON_SECRET: random() },
       indexed: {
