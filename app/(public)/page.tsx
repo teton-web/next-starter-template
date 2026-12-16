@@ -2,10 +2,13 @@ import { AccountLink } from "@/components/account-link"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
-import { siteName } from "@/lib/site-visibility"
+import { pageMetadata } from "@/lib/seo"
+import { siteIdentity } from "@/lib/site-identity"
+
+export const metadata = pageMetadata("/")
 
 export default function Home() {
-  const name = siteName()
+  const { name, description } = siteIdentity()
 
   return (
     <main className="flex items-center justify-center p-4 py-16">
@@ -13,7 +16,7 @@ export default function Home() {
         <CardHeader>
           <h1 className="text-4xl font-semibold leading-none">{name}</h1>
           <CardDescription className="text-lg">
-            A Next.js starter with authentication, a CMS, and a public site ready to customize.
+            {description}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

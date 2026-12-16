@@ -30,21 +30,29 @@ type SiteGatePublicEnforceEntry = {
   expiresAt: number
 }
 
-let entries: Partial<Record<OptionalFlagKey, MemoryEntry>> = {}
-let siteGateHashEntry: SiteGateHashEntry | undefined
-let siteGatePublicEnforceEntry: SiteGatePublicEnforceEntry | undefined
-let epoch = 0
-let lastInvalidatedAt = 0
+// Next can load independent copies of this module for pages and route handlers.
+type FlagMemory = {
+  entries: Partial<Record<OptionalFlagKey, MemoryEntry>>
+  siteGateHashEntry?: SiteGateHashEntry
+  siteGatePublicEnforceEntry?: SiteGatePublicEnforceEntry
+  epoch: number
+  lastInvalidatedAt: number
+}
+
+const runtime = globalThis as typeof globalThis & { __featureFlagMemory?: FlagMemory }
+const memory: FlagMemory = runtime.__featureFlagMemory ??= {
+  entries: {}, epoch: 0, lastInvalidatedAt: 0,
+}
 
 export function cacheEpoch() {
-  return epoch
+  return memory.epoch
 }
 
 function liveEntry(key: OptionalFlagKey, now: number): MemoryEntry | undefined {
-  const entry = entries[key]
+  const entry = memory.entries[key]
   if (!entry) return undefined
   if (entry.expiresAt <= now) {
-    delete entries[key]
+    delete memory.entries[key]
     return undefined
   }
   return entry
@@ -53,7 +61,7 @@ function liveEntry(key: OptionalFlagKey, now: number): MemoryEntry | undefined {
 export function getCachedOptionalOverrides(now = Date.now()): OptionalFlagOverrides | null {
   const overrides: OptionalFlagOverrides = {}
   let any = false
-  for (const key of Object.keys(entries) as OptionalFlagKey[]) {
+  for (const key of Object.keys(memory.entries) as OptionalFlagKey[]) {
     const entry = liveEntry(key, now)
     if (!entry) continue
     overrides[key] = entry.enabled
@@ -63,10 +71,10 @@ export function getCachedOptionalOverrides(now = Date.now()): OptionalFlagOverri
 }
 
 function liveSiteGateHash(now: number): SiteGateHashEntry | undefined {
-  const entry = siteGateHashEntry
+  const entry = memory.siteGateHashEntry
   if (!entry) return undefined
   if (entry.expiresAt <= now) {
-    siteGateHashEntry = undefined
+    memory.siteGateHashEntry = undefined
     return undefined
   }
   return entry
@@ -82,7 +90,7 @@ export function getWarmFlagCacheSnapshot(now = Date.now()): {
   let iat = Number.POSITIVE_INFINITY
   let exp = Number.POSITIVE_INFINITY
   let any = false
-  for (const key of Object.keys(entries) as OptionalFlagKey[]) {
+  for (const key of Object.keys(memory.entries) as OptionalFlagKey[]) {
     const entry = liveEntry(key, now)
     if (!entry) continue
     overrides[key] = entry.enabled
@@ -117,10 +125,10 @@ export function getCachedSiteGateHashPresent(now = Date.now()): boolean | undefi
 }
 
 function liveSiteGatePublicEnforce(now: number): SiteGatePublicEnforceEntry | undefined {
-  const entry = siteGatePublicEnforceEntry
+  const entry = memory.siteGatePublicEnforceEntry
   if (!entry) return undefined
   if (entry.expiresAt <= now) {
-    siteGatePublicEnforceEntry = undefined
+    memory.siteGatePublicEnforceEntry = undefined
     return undefined
   }
   return entry
@@ -138,9 +146,9 @@ export function setCachedSiteGatePublicEnforce(
   enforce: boolean,
   options: { now?: number; epoch?: number; hv?: string } = {},
 ): boolean {
-  if (options.epoch !== undefined && options.epoch !== epoch) return false
+  if (options.epoch !== undefined && options.epoch !== memory.epoch) return false
   const now = options.now ?? Date.now()
-  siteGatePublicEnforceEntry = {
+  memory.siteGatePublicEnforceEntry = {
     enforce,
     hv: options.hv,
     issuedAt: now,
@@ -157,7 +165,7 @@ export function setCachedSiteGateHashPresent(
   present: boolean,
   options: { now?: number; epoch?: number; issuedAt?: number; expiresAt?: number } = {},
 ): boolean {
-  if (options.epoch !== undefined && options.epoch !== epoch) return false
+  if (options.epoch !== undefined && options.epoch !== memory.epoch) return false
   const now = options.now ?? Date.now()
   const issuedAt = options.issuedAt ?? now
   const expiresAt = Math.min(
@@ -165,7 +173,7 @@ export function setCachedSiteGateHashPresent(
     issuedAt + FEATURE_FLAG_CACHE_TTL_MS,
   )
   if (expiresAt <= now) return false
-  siteGateHashEntry = { present, issuedAt, expiresAt }
+  memory.siteGateHashEntry = { present, issuedAt, expiresAt }
   return true
 }
 
@@ -174,9 +182,9 @@ export function setCachedDbEnabled(
   enabled: boolean | null,
   options: { now?: number; epoch?: number; siteGateHashPresent?: boolean } = {},
 ): boolean {
-  if (options.epoch !== undefined && options.epoch !== epoch) return false
+  if (options.epoch !== undefined && options.epoch !== memory.epoch) return false
   const now = options.now ?? Date.now()
-  entries[key] = {
+  memory.entries[key] = {
     enabled,
     issuedAt: now,
     expiresAt: now + FEATURE_FLAG_CACHE_TTL_MS,
@@ -197,12 +205,12 @@ export function setCachedOptionalOverrides(
     siteGateHashPresent?: boolean
   } = {},
 ): boolean {
-  if (options.epoch !== undefined && options.epoch !== epoch) return false
+  if (options.epoch !== undefined && options.epoch !== memory.epoch) return false
   const now = options.now ?? Date.now()
   const issuedAt = options.issuedAt ?? now
   const expiresAt = Math.min(options.expiresAt ?? issuedAt + FEATURE_FLAG_CACHE_TTL_MS, issuedAt + FEATURE_FLAG_CACHE_TTL_MS)
   if (expiresAt <= now) return false
-  if (issuedAt <= lastInvalidatedAt) return false
+  if (issuedAt <= memory.lastInvalidatedAt) return false
 
   const sanitized = sanitizeOptionalOverrides(overrides)
   let wrote = false
@@ -210,30 +218,30 @@ export function setCachedOptionalOverrides(
     if (liveEntry(key, now)) continue
     const enabled = sanitized[key]
     if (enabled === undefined) continue
-    entries[key] = { enabled, issuedAt, expiresAt }
+    memory.entries[key] = { enabled, issuedAt, expiresAt }
     wrote = true
   }
   if (options.siteGateHashPresent !== undefined && !liveSiteGateHash(now)) {
-    siteGateHashEntry = { present: options.siteGateHashPresent, issuedAt, expiresAt }
+    memory.siteGateHashEntry = { present: options.siteGateHashPresent, issuedAt, expiresAt }
     wrote = true
   }
   return wrote
 }
 
 export function invalidateFeatureFlagCache(now = Date.now()) {
-  entries = {}
-  siteGateHashEntry = undefined
-  siteGatePublicEnforceEntry = undefined
-  lastInvalidatedAt = now
-  epoch += 1
+  memory.entries = {}
+  memory.siteGateHashEntry = undefined
+  memory.siteGatePublicEnforceEntry = undefined
+  memory.lastInvalidatedAt = now
+  memory.epoch += 1
 }
 
 export function resetFeatureFlagCache() {
-  entries = {}
-  siteGateHashEntry = undefined
-  siteGatePublicEnforceEntry = undefined
-  lastInvalidatedAt = 0
-  epoch = 0
+  memory.entries = {}
+  memory.siteGateHashEntry = undefined
+  memory.siteGatePublicEnforceEntry = undefined
+  memory.lastInvalidatedAt = 0
+  memory.epoch = 0
 }
 
 /**
@@ -249,7 +257,7 @@ export function overlayDbEnabled(
   const cached = getCachedDbEnabled(key, now)
   if (cached !== undefined) return cached
   if (!cookieOverrides || !Object.hasOwn(cookieOverrides, key)) return undefined
-  if (cookieIssuedAt !== undefined && cookieIssuedAt <= lastInvalidatedAt) return undefined
+  if (cookieIssuedAt !== undefined && cookieIssuedAt <= memory.lastInvalidatedAt) return undefined
   return cookieOverrides[key] ?? null
 }
 
@@ -262,7 +270,7 @@ export function overlaySiteGateHashPresent(
   const cached = getCachedSiteGateHashPresent(now)
   if (cached !== undefined) return cached
   if (cookieHashPresent === undefined) return undefined
-  if (cookieIssuedAt !== undefined && cookieIssuedAt <= lastInvalidatedAt) return undefined
+  if (cookieIssuedAt !== undefined && cookieIssuedAt <= memory.lastInvalidatedAt) return undefined
   return cookieHashPresent
 }
 

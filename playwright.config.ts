@@ -17,7 +17,8 @@ if (!data || !connection || !port || !/^\d+$/.test(port) ||
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
-  testIgnore: process.env.E2E_PROFILE === "preview" ? /^(?!.*preview\.spec\.ts$).*$/ : /preview\.spec\.ts$/,
+  testIgnore: process.env.E2E_PROFILE === "preview" ? /^(?!.*preview\.spec\.ts$).*$/ :
+    process.env.E2E_PROFILE === "indexed" ? /^(?!.*indexed\.spec\.ts$).*$/ : /(?:preview|indexed)\.spec\.ts$/,
   fullyParallel: false,
   forbidOnly: true,
   workers: 1,

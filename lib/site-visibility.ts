@@ -1,3 +1,4 @@
+import { siteIdentity } from "./site-identity"
 import { preview } from "./deployment"
 
 const DEFAULT_INDEXABLE_HOSTS = ["localhost"]
@@ -44,11 +45,9 @@ export function isSearchIndexingAllowed(env = process.env, host?: string | null)
 }
 
 export function getCanonicalSiteUrl(env = process.env): string {
-  const configured =
-    env.CANONICAL_SITE_URL?.trim() || env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000"
-  return configured.replace(/\/+$/, "")
+  return siteIdentity(env).origin
 }
 
 export function siteName(env = process.env): string {
-  return env.NEXT_PUBLIC_SITE_NAME?.trim() || "My App"
+  return siteIdentity(env).name
 }

@@ -3,34 +3,17 @@ import type { Metadata, Viewport } from "next"
 import { GeistSans as geistSans } from "geist/font/sans"
 import { GeistMono as geistMono } from "geist/font/mono"
 import { Providers } from "@/components/providers"
-import { organizationJsonLd, websiteJsonLd, indexingMetadata, buildPageOpenGraph, buildPageAlternates } from "@/lib/seo"
-import { stringifyForInlineScriptJson } from "@/lib/script-json"
-import { getCanonicalSiteUrl, siteName as resolveSiteName } from "@/lib/site-visibility"
+import { siteIdentity } from "@/lib/site-identity"
 import "./globals.css"
 
-const siteName = resolveSiteName()
-const siteUrl = getCanonicalSiteUrl()
+const site = siteIdentity()
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: siteName,
-    template: `%s · ${siteName}`,
-  },
-  description: "A Next.js starter template with authentication, database, and modern tooling.",
-  ...indexingMetadata(),
-  ...buildPageOpenGraph("/", siteName, "A Next.js starter template with authentication, database, and modern tooling."),
-  ...buildPageAlternates("/"),
-  icons: {
-    icon: [
-      { url: "/icon-192.png", sizes: "192x192" },
-      { url: "/icon-512.png", sizes: "512x512" },
-      { url: "/icon-dark-32x32.png", media: "(prefers-color-scheme: dark)" },
-      { url: "/icon-light-32x32.png", media: "(prefers-color-scheme: light)" },
-    ],
-    apple: "/apple-icon.png",
-  },
-  manifest: "/manifest",
+  metadataBase: new URL(site.origin),
+  title: { default: site.name, template: `%s · ${site.name}` },
+  description: site.description,
+  icons: { icon: site.icon, apple: site.appleIcon },
+  manifest: "/manifest.webmanifest",
 }
 
 export const viewport: Viewport = {
@@ -47,16 +30,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang={site.locale} suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="font-sans antialiased">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: stringifyForInlineScriptJson(organizationJsonLd()) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: stringifyForInlineScriptJson(websiteJsonLd()) }}
-        />
         <Providers>
           {children}
         </Providers>

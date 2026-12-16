@@ -564,8 +564,8 @@ describe("stripe source", () => {
     expect(on).not.toContain("/gallery")
     expect(on.filter((path) => path === "/pay")).toHaveLength(1)
 
-    expect(read("app/sitemap.ts")).toContain("staticPublicSitemapPaths")
-    expect(read("app/sitemap.ts")).toContain('isEnabled("stripe")')
+    expect(read("lib/sitemap/entries.ts")).toContain("staticPublicSitemapPaths")
+    expect(read("lib/sitemap/entries.ts")).toContain('isEnabled("stripe")')
   })
 
   test("API matrix, env example, and ADR document signature-auth webhook", () => {

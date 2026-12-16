@@ -136,7 +136,7 @@ describe("unpublished CMS preview (source)", () => {
   })
 
   test("preview URLs are absent from sitemap and robots disallow /admin/", () => {
-    const sitemap = read("app/sitemap.ts")
+    const sitemap = read("lib/sitemap/entries.ts")
     expect(sitemap).toContain("listPublishedEntries")
     expect(sitemap).not.toContain("/admin")
     expect(sitemap).not.toContain("/admin/preview")
@@ -145,7 +145,7 @@ describe("unpublished CMS preview (source)", () => {
     expect(sitemap).not.toContain("token")
 
     const robots = read("app/robots.ts")
-    expect(robots).toContain('disallow: ["/admin/", "/api/", "/login", "/forgot-password", "/reset-password"]')
+    expect(robots).toContain('disallow: ["/admin/", "/api/", "/login", "/forgot-password", "/reset-password", "/site-gate", "/pay/cancel", "/pay/success"]')
   })
 
   test("preview responses inherit X-Robots-Tag from /admin and set metadata noindex", () => {

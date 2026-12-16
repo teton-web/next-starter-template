@@ -1,12 +1,12 @@
 import { ImageResponse } from "next/og"
-import { siteName } from "@/lib/site-visibility"
+import { siteIdentity } from "@/lib/site-identity"
 
 export const alt = "Site preview"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
 export default async function OgImage() {
-  const name = siteName()
+  const { name, origin } = siteIdentity()
   return new ImageResponse(
     (
       <div
@@ -21,8 +21,8 @@ export default async function OgImage() {
           color: "white",
         }}
       >
-        <div style={{ fontSize: 28, opacity: 0.7 }}>Website</div>
-        <div style={{ fontSize: 72, fontWeight: 700, marginTop: 16 }}>{name}</div>
+        <div style={{ fontSize: 28, opacity: 0.7 }}>{new URL(origin).host}</div>
+        <div style={{ fontSize: name.length > 40 ? 44 : 72, fontWeight: 700, marginTop: 16 }}>{name}</div>
       </div>
     ),
     { ...size },

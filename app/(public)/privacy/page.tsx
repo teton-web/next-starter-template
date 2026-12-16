@@ -1,7 +1,8 @@
+import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import { siteName } from "@/lib/site-visibility"
 
-export const metadata: Metadata = { title: "Privacy" }
+export const metadata: Metadata = pageMetadata("/privacy", { title: "Privacy", description: "How we collect and use information that you share." })
 
 export default function PrivacyPage() {
   const name = siteName()

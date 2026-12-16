@@ -79,7 +79,8 @@ describe("source invariants", () => {
   test("sitemap does not advertise /admin", () => {
     expect(read("app/sitemap.ts")).not.toContain("/admin")
     expect(read("app/sitemap.ts")).not.toContain("preview")
-    expect(read("app/sitemap.ts")).toContain("listPublishedEntries")
+    expect(read("app/sitemap.ts")).toContain("discoveryEntries")
+    expect(read("lib/sitemap/entries.ts")).toContain("listPublishedEntries")
   })
 
   test("tracked text has no home directories or non-example emails", () => {
@@ -177,7 +178,7 @@ describe("source invariants", () => {
     const home = read("app/(public)/page.tsx")
     expect(publicLayout).toContain("SiteHeader")
     expect(publicLayout).toContain("SiteFooter")
-    expect(header).toContain("siteName")
+    expect(header).toContain("SiteBrand")
     expect(header).toContain('href: "/articles"')
     expect(header).toContain('label: "Articles"')
     expect(header).toContain('href: "/contact"')
@@ -214,7 +215,7 @@ describe("source invariants", () => {
     expect(footer).toContain("Terms")
     expect(home).toContain('href="/login"')
     expect(home).toContain("Sign in")
-    expect(home).toContain("siteName")
+    expect(home).toContain("siteIdentity")
     expect(home).not.toContain("next-auth")
     expect(home).not.toContain("NextAuth")
   })

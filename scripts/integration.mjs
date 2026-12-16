@@ -116,6 +116,14 @@ async function main() {
     step("Account lifecycle and rollback", "bun", ["integration/accounts.ts"], env, copy.root)
     const suites = {
       core: { CRON_SECRET: random() },
+      indexed: {
+        VERCEL_ENV: "production", CANONICAL_SITE_URL: "https://example.test", SEARCH_INDEXING_ENABLED: "true",
+        INDEXABLE_HOSTS: "127.0.0.1,localhost,example.test", NEXT_PUBLIC_SITE_NAME: "Example Press",
+        SITE_DESCRIPTION: "Notes on design & technology.", SITE_LOCALE: "en-GB",
+        SITE_LOGO_PATH: "/icon.svg", SITE_ICON_PATH: "/icon-light-32x32.png",
+        SITE_APPLE_ICON_PATH: "/icon-192.png", SITE_SOCIAL_IMAGE_PATH: "/icon-512.png",
+        SITE_SUPPORT_EMAIL: "support@example.com", FEATURE_ANALYTICS: "0", BLOB_READ_WRITE_TOKEN: "synthetic",
+      },
       preview: {
         VERCEL_ENV: "preview", PREVIEW_DATABASE_HOST: host, SITE_GATE_PASSWORD: random(),
         CANONICAL_SITE_URL: "https://example.test", SEARCH_INDEXING_ENABLED: "true",

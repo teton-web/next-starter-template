@@ -1,9 +1,12 @@
 import { MetadataRoute } from "next"
-import { getCanonicalSiteUrl, isSearchIndexingAllowed } from "@/lib/site-visibility"
+import { discoveryAllowed } from "@/lib/discovery"
+import { getCanonicalSiteUrl } from "@/lib/site-visibility"
 
-export default function robots(): MetadataRoute.Robots {
+export const dynamic = "force-dynamic"
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
   const siteUrl = getCanonicalSiteUrl()
-  if (!isSearchIndexingAllowed()) {
+  if (!(await discoveryAllowed())) {
     return {
       rules: [{ userAgent: "*", disallow: "/" }],
     }
@@ -14,7 +17,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin/", "/api/", "/login", "/forgot-password", "/reset-password"],
+        disallow: ["/admin/", "/api/", "/login", "/forgot-password", "/reset-password", "/site-gate", "/pay/cancel", "/pay/success"],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

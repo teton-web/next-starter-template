@@ -31,6 +31,7 @@ function isGateRoute(pathname: string) {
 }
 
 function isStaticAsset(pathname: string) {
+  if (pathname === "/articles/rss.xml" || pathname === "/llms.txt") return false
   return (
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico" ||
@@ -77,6 +78,9 @@ export async function proxy(request: NextRequest) {
   const flags = await resolveProxyFlags(request.cookies.get(FEATURE_FLAG_CACHE_COOKIE)?.value)
   const enforceGate = await resolveSiteGateEnforce(request, flags)
 
+  if (enforceGate && (pathname === "/articles/rss.xml" || pathname === "/llms.txt")) {
+    return new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, no-store" } })
+  }
   if (enforceGate && !isSiteGateExempt(pathname)) {
     const cookieValue = request.cookies.get(SITE_GATE_COOKIE)?.value
     const binding = cookieValue

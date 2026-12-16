@@ -52,7 +52,8 @@ async function listAlbumSources(options: {
     })
     .from(galleryAlbumItems)
     .innerJoin(mediaAssets, eq(galleryAlbumItems.mediaAssetId, mediaAssets.id))
-    .where(inArray(galleryAlbumItems.albumId, albumRows.map((album) => album.id)))
+    .where(and(inArray(galleryAlbumItems.albumId, albumRows.map((album) => album.id)),
+      options.status === "published" ? isNull(mediaAssets.archivedAt) : undefined))
     .orderBy(asc(galleryAlbumItems.albumId), asc(galleryAlbumItems.sortOrder), asc(mediaAssets.filename))
 
   const itemsByAlbum = new Map<string, GalleryItemSource[]>()
@@ -88,12 +89,13 @@ export async function getPublishedGalleryAlbumBySlug(slug: string): Promise<Gall
 export async function listPublishedGallerySitemapEntries() {
   return db
     .select({
+      title: galleryAlbums.title,
       slug: galleryAlbums.slug,
       updatedAt: galleryAlbums.updatedAt,
     })
     .from(galleryAlbums)
     .where(eq(galleryAlbums.status, "published"))
-    .orderBy(asc(galleryAlbums.sortOrder), asc(galleryAlbums.slug))
+    .orderBy(asc(galleryAlbums.sortOrder), asc(galleryAlbums.slug)).limit(1900)
 }
 
 export async function listAdminGalleryAlbums(): Promise<GalleryAlbumView[]> {

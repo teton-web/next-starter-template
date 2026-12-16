@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -8,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!(await isEnabled("galleries"))) {
     notFound()
   }
-  return { title: "Gallery" }
+  return pageMetadata("/gallery", { title: "Gallery", description: "Browse published albums and photographs." })
 }
 
 export default async function GalleryPage() {
@@ -16,12 +17,7 @@ export default async function GalleryPage() {
     notFound()
   }
 
-  let albums: Awaited<ReturnType<typeof listPublishedGalleryAlbums>> = []
-  try {
-    albums = await listPublishedGalleryAlbums()
-  } catch {
-    albums = []
-  }
+  const albums = await listPublishedGalleryAlbums()
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-16">

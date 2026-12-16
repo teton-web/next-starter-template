@@ -1,6 +1,6 @@
 import { AccountLink } from "@/components/account-link"
 import Link from "next/link"
-import { siteName } from "@/lib/site-visibility"
+import { SiteBrand } from "@/components/site-brand"
 
 const primaryNav = [
   { href: "/", label: "Home" },
@@ -19,7 +19,6 @@ export function SiteHeader({
   waitlistEnabled?: boolean
   galleriesEnabled?: boolean
 }) {
-  const name = siteName()
   const nav = primaryNav.filter((item) => {
     if (!("flag" in item)) return true
     if (item.flag === "waitlist") return waitlistEnabled
@@ -32,9 +31,9 @@ export function SiteHeader({
       <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
         <Link
           href="/"
-          className="mr-auto inline-flex h-9 min-w-0 items-center truncate font-semibold tracking-tight"
+          className="mr-auto inline-flex min-h-9 min-w-0 items-center font-semibold tracking-tight"
         >
-          {name}
+          <SiteBrand />
         </Link>
         <nav
           aria-label="Primary"

@@ -1,3 +1,4 @@
+import { pageMetadata, noindexMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!(await isEnabled("stripe"))) {
     notFound()
   }
-  return { title: "Checkout" }
+  return { ...pageMetadata("/pay/success", { title: "Checkout", description: "Review the result of your checkout." }), ...noindexMetadata() }
 }
 
 export default async function PaySuccessPage() {

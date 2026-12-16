@@ -1,24 +1,18 @@
-import { getCanonicalSiteUrl, siteName } from "@/lib/site-visibility"
+import { discoveryEntries } from "@/lib/sitemap/entries"
+import { siteIdentity } from "@/lib/site-identity"
 
-export function GET() {
-  const origin = getCanonicalSiteUrl()
-  const name = siteName()
+function text(value: string) {
+  return value.replace(/[\r\n\t]+/g, " ").replace(/[\\[\]<>]/g, " ").trim()
+}
+
+export async function GET() {
+  const headers = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store" }
+  const entries = await discoveryEntries()
+  if (!entries.length) return new Response(null, { status: 404, headers })
+  const site = siteIdentity()
   const body = [
-    `# ${name}`,
-    "",
-    `> ${name} public pages.`,
-    "",
-    `- [Home](${origin}/)`,
-    `- [Contact](${origin}/contact)`,
-    `- [Privacy](${origin}/privacy)`,
-    `- [Terms](${origin}/terms)`,
-    `- [Articles](${origin}/articles)`,
+    `# ${text(site.name)}`, "", `> ${text(site.description)}`, "", "## Public pages", "",
+    ...entries.map(({ url, label }) => `- [${text(label)}](${url})`),
   ].join("\n")
-
-  return new Response(body, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
-    },
-  })
+  return new Response(body + "\n", { headers })
 }

@@ -1,3 +1,4 @@
+import { siteIdentity } from "../../lib/site-identity"
 import * as React from "react"
 import {
   Body,
@@ -6,6 +7,8 @@ import {
   Head,
   Hr,
   Html,
+  Img,
+  Link,
   Preview,
   Section,
   Text,
@@ -55,19 +58,17 @@ const footerText: React.CSSProperties = {
   margin: "0 0 4px",
 }
 
-function siteName() {
-  return process.env.NEXT_PUBLIC_SITE_NAME || "Your app"
-}
 
 export function BrandedEmail({ preview, children }: BrandedEmailProps) {
-  const name = siteName()
+  const { name, locale, logo, origin, supportEmail } = siteIdentity()
   return (
-    <Html>
+    <Html lang={locale}>
       <Head />
       <Preview>{preview}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Section style={header}>
+            {logo && <Img src={origin + logo} width="32" height="32" alt="" />}
             <Text style={{ ...footerText, fontSize: "16px", fontWeight: 700, color: theme.text, margin: 0 }}>
               {name}
             </Text>
@@ -75,6 +76,7 @@ export function BrandedEmail({ preview, children }: BrandedEmailProps) {
           <Section style={content}>{children}</Section>
           <Hr style={{ borderColor: theme.border, margin: "0 32px" }} />
           <Section style={footer}>
+            {supportEmail && <Link href={"mailto:" + supportEmail} style={footerText}>{supportEmail}</Link>}
             <Text style={{ ...footerText, paddingTop: "16px" }}>
               This message was requested through {name}.
             </Text>

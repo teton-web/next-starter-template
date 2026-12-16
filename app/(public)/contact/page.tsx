@@ -1,6 +1,7 @@
+import { pageMetadata } from "@/lib/seo"
 import { ContactForm } from "./contact-form"
 
-export const metadata = { title: "Contact" }
+export const metadata = pageMetadata("/contact", { title: "Contact", description: "Send a message or ask a question." })
 
 export default function ContactPage() {
   return (

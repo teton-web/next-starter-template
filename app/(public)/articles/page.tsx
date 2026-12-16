@@ -1,16 +1,22 @@
+import { Suspense } from "react"
+import LoadingArticles from "./loading-articles"
+import { discoveryAllowed } from "@/lib/discovery"
+import { pageMetadata } from "@/lib/seo"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { listPublishedEntries } from "@/lib/cms/queries"
 
-export const metadata = { title: "Articles" }
+export async function generateMetadata() {
+  return pageMetadata("/articles", { title: "Articles", description: "Read the latest published articles.", feed: await discoveryAllowed() })
+}
 
-export default async function ArticlesPage() {
-  let articles: Awaited<ReturnType<typeof listPublishedEntries>> = []
-  try {
-    articles = await listPublishedEntries("article")
-  } catch {
-    articles = []
-  }
+// Keep the list fallback out of the slug route so 404 and 308 responses can set HTTP status.
+export default function ArticlesPage() {
+  return <Suspense fallback={<LoadingArticles />}><ArticleList /></Suspense>
+}
+
+async function ArticleList() {
+  const articles = await listPublishedEntries("article")
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-16">

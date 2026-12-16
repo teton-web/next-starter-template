@@ -1,7 +1,8 @@
+import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import { siteName } from "@/lib/site-visibility"
 
-export const metadata: Metadata = { title: "Terms" }
+export const metadata: Metadata = pageMetadata("/terms", { title: "Terms", description: "Terms for using this site." })
 
 export default function TermsPage() {
   const name = siteName()

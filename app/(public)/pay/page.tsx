@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -12,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (await payRouteHidden()) {
     notFound()
   }
-  return { title: "Pay" }
+  return pageMetadata("/pay", { title: "Pay", description: "Complete a payment." })
 }
 
 export default async function PayPage() {

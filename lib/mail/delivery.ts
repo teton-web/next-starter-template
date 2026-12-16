@@ -1,3 +1,4 @@
+import { siteIdentity } from "@/lib/site-identity"
 import { createHash, createHmac } from "node:crypto"
 import { mailSettings } from "@/lib/deployment"
 import { operation } from "@/lib/operations"
@@ -38,7 +39,7 @@ export async function deliver(input: Delivery, transport?: Transport): Promise<D
     }
     const result = await transmit({
       ...message, to, from: config.from,
-      replyTo: config.sandbox ? undefined : message.replyTo || process.env.EMAIL_REPLY_TO || undefined,
+      replyTo: config.sandbox ? undefined : message.replyTo || process.env.EMAIL_REPLY_TO || siteIdentity().supportEmail || undefined,
     }, id, transport ?? resendTransport(config.apiKey), reservation.validUntil)
     const state = await finishDelivery(id, reservation.round, result)
     if (state === "accepted") log.finish("ok")

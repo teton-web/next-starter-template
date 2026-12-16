@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { isEnabled } from "@/lib/flags/resolve"
@@ -7,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!(await isEnabled("waitlist"))) {
     notFound()
   }
-  return { title: "Waitlist" }
+  return pageMetadata("/waitlist", { title: "Waitlist", description: "Join the waitlist for updates." })
 }
 
 export default async function WaitlistPage() {

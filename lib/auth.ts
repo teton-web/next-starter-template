@@ -1,3 +1,4 @@
+import { siteIdentity } from "@/lib/site-identity"
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { APIError, createAuthMiddleware } from "better-auth/api"
@@ -114,7 +115,7 @@ const authSchema = {
 }
 
 export const auth = betterAuth({
-  appName: process.env.NEXT_PUBLIC_SITE_NAME || "Next Starter",
+  appName: siteIdentity().name,
   secret: process.env.AUTH_SECRET,
   baseURL: process.env.AUTH_URL || process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL,
   // Password writes go through our transactional route handlers.

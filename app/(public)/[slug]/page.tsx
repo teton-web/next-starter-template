@@ -1,6 +1,7 @@
 import { cache } from "react"
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
+import { pageMetadata } from "@/lib/seo"
 import { CmsDocument } from "@/components/cms-document"
 import { getPublishedEntryByPath, publishedRedirect } from "@/lib/cms/queries"
 import { isValidSlug, isReservedSlug, routeForEntry } from "@/lib/cms/slugs"
@@ -19,7 +20,7 @@ const load = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const row = await load((await params).slug)
-  return { title: row.entry.title, description: row.entry.excerpt ?? undefined }
+  return pageMetadata(row.entry.routePath, { title: row.entry.title, description: row.entry.excerpt, image: row.heroUrl, imageAlt: row.heroAlt })
 }
 
 export default async function CmsPage({ params }: Props) {

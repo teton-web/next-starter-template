@@ -1,6 +1,9 @@
 import { cache } from "react"
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
+import { discoveryAllowed } from "@/lib/discovery"
+import { articleJsonLd, pageMetadata } from "@/lib/seo"
+import { stringifyForInlineScriptJson } from "@/lib/script-json"
 import { CmsDocument } from "@/components/cms-document"
 import { getPublishedEntryByPath, publishedRedirect } from "@/lib/cms/queries"
 import { isValidSlug, isReservedSlug, routeForEntry } from "@/lib/cms/slugs"
@@ -19,10 +22,14 @@ const load = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const row = await load((await params).slug)
-  return { title: row.entry.title, description: row.entry.excerpt ?? undefined }
+  return pageMetadata(row.entry.routePath, { title: row.entry.title, description: row.entry.excerpt,
+    image: row.heroUrl, imageAlt: row.heroAlt, article: row.entry, feed: await discoveryAllowed() })
 }
 
 export default async function ArticlePage({ params }: Props) {
   const row = await load((await params).slug)
-  return <CmsDocument title={row.entry.title} body={row.entry.body} heroUrl={row.heroUrl} heroAlt={row.heroAlt} />
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: stringifyForInlineScriptJson(articleJsonLd(row.entry, row.heroUrl)) }} />
+    <CmsDocument title={row.entry.title} body={row.entry.body} heroUrl={row.heroUrl} heroAlt={row.heroAlt} />
+  </>
 }

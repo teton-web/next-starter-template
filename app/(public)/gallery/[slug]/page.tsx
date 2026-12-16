@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const album = await getPublishedGalleryAlbumBySlug(slug)
     if (!album) notFound()
-    return { title: album.title, description: album.description ?? undefined }
+    return pageMetadata("/gallery/" + album.slug, { title: album.title, description: album.description, image: album.coverSrc })
   } catch {
     notFound()
   }

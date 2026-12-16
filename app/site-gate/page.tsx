@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { safeSiteGateNext } from "@/lib/site-gate"
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Protected review access",
   description: "Password-protected access while this deployment is in review.",
 }

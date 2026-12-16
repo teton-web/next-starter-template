@@ -1,3 +1,4 @@
+import { pageMetadata, noindexMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -8,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!(await isEnabled("stripe"))) {
     notFound()
   }
-  return { title: "Payment canceled" }
+  return { ...pageMetadata("/pay/cancel", { title: "Payment canceled", description: "The checkout was canceled." }), ...noindexMetadata() }
 }
 
 export default async function PayCancelPage() {

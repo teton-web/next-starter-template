@@ -1,8 +1,8 @@
 import Link from "next/link"
-import { siteName } from "@/lib/site-visibility"
+import { siteIdentity } from "@/lib/site-identity"
 
 export function SiteFooter() {
-  const name = siteName()
+  const { name, supportEmail } = siteIdentity()
   const year = new Date().getFullYear()
 
   return (
@@ -18,6 +18,7 @@ export function SiteFooter() {
           <Link href="/terms" className="hover:text-foreground">
             Terms
           </Link>
+          {supportEmail && <a href={"mailto:" + supportEmail} className="hover:underline [overflow-wrap:anywhere]">{supportEmail}</a>}
           <Link href="/contact" className="hover:text-foreground">
             Contact
           </Link>
