@@ -53,7 +53,7 @@ describe("Playwright smoke wiring", () => {
     expect(spec).toContain("SEED_ADMIN_MUST_CHANGE_PASSWORD")
     expect(spec).toContain("request.get(routePath)")
     expect(spec).not.toContain("page.request.get(routePath)")
-    expect(spec).toContain("page.request.delete(endpoint)")
+    expect(spec).toContain("page.request.delete(endpoint +")
     expect(spec).toContain("publicResponse.status()")
     expect(spec).toContain("toBe(200)")
   })

@@ -2,10 +2,8 @@ import { operation } from "@/lib/operations"
 import { and, asc, eq, isNull, isNotNull, lte } from "drizzle-orm"
 import { writeAuditLog } from "@/lib/admin/audit"
 import { revalidatePublic } from "@/lib/cache/public-cache"
-import {
-  isDueScheduledPublish,
-  scheduledPublishFlipValues,
-} from "@/lib/cms/scheduled-publish-pure"
+import { isDueScheduledPublish } from "@/lib/cms/scheduled-publish-pure"
+import { publishSnapshot, recordRevision } from "./publication"
 import { db } from "@/lib/db"
 import { cmsEntries } from "@/lib/db/schema"
 
@@ -26,7 +24,6 @@ export async function runScheduledPublishWorker(options: {
 } = {}): Promise<ScheduledPublishResult> {
   const now = options.now ?? new Date()
   const client = options.db ?? db
-  const flip = scheduledPublishFlipValues(now)
 
   const ids = await client.transaction(async (tx) => {
     const rows = await tx
@@ -48,14 +45,12 @@ export async function runScheduledPublishWorker(options: {
       const fromStatus = row.status
       const publishAtIso =
         row.publishAt instanceof Date ? row.publishAt.toISOString() : row.publishAt
-      await tx
-        .update(cmsEntries)
-        .set({
-          status: flip.status,
-          publishedAt: flip.publishedAt,
-          updatedAt: now,
-        })
+      const promoted = { ...row, version: row.version + 1, status: "published" as const, publishAt: null, updatedAt: now }
+      const publishedAt = await publishSnapshot(tx, promoted, now)
+      await tx.update(cmsEntries)
+        .set({ status: promoted.status, version: promoted.version, publishedAt, publishAt: null, updatedAt: now })
         .where(eq(cmsEntries.id, row.id))
+      await recordRevision(tx, { ...promoted, publishedAt }, null)
 
       await writeAuditLog(
         {
@@ -67,7 +62,7 @@ export async function runScheduledPublishWorker(options: {
             from: fromStatus,
             to: "published",
             publishAt: publishAtIso,
-            source: "scheduled_publish",
+            source: "scheduled_publish", operation: "publish", version: promoted.version,
           },
         },
         tx,

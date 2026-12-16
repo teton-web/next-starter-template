@@ -51,7 +51,8 @@ test("seed admin login then CMS publish is public", async ({ page, request }) =>
   expect(await publicResponse.text()).toContain(title)
   const endpoint = `/api/admin/cms/${id}`
   expect((await request.get(endpoint)).ok()).toBe(false)
-  expect((await page.request.patch(endpoint, { data: { status: "draft" } })).ok()).toBe(true)
-  expect((await page.request.delete(endpoint)).ok()).toBe(true)
+  const withdrawn = await page.request.patch(endpoint, { data: { unpublish: true, version: 2 } })
+  expect(withdrawn.status()).toBe(200)
+  expect((await page.request.delete(endpoint + "?version=3")).ok()).toBe(true)
   expect((await request.get(routePath)).status()).toBe(404)
 })

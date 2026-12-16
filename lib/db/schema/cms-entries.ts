@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, index, uniqueIndex } from "drizzle-orm/pg-core"
+import { pgTable, integer, text, timestamp, boolean, index, uniqueIndex } from "drizzle-orm/pg-core"
 import { relations } from "drizzle-orm"
 import { cmsEntryStatus, cmsEntryType } from "./enums"
 import { locales } from "./locales"
@@ -19,6 +19,8 @@ export const cmsEntries = pgTable("cms_entries", {
   status: cmsEntryStatus("status").default("draft").notNull(),
   sourceEntryId: text("source_entry_id"),
   translationsStale: boolean("translations_stale").default(false).notNull(),
+  version: integer("version").default(1).notNull(),
+  redirectPrevious: boolean("redirect_previous").default(false).notNull(),
   publishedAt: timestamp("published_at"),
   publishAt: timestamp("publish_at", { withTimezone: true }),
   createdByUserId: text("created_by_user_id").references(() => users.id, { onDelete: "set null" }),

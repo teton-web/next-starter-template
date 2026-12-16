@@ -14,7 +14,7 @@ import { capabilitiesMockExports } from "./helpers/mock-capabilities"
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { auditLogs, cmsEntries, cmsRevisions, mediaUsages } from "@/lib/db/schema"
+import { auditLogs, cmsEntries, cmsRevisions, mediaAssets, mediaUsages, cmsPublications } from "@/lib/db/schema"
 import {
   cmsRevisionSnapshotFromDraft,
   nextCmsRevisionNumber,
@@ -31,6 +31,7 @@ function read(rel: string) {
 const publishedAt = new Date("2026-01-15T12:00:00.000Z")
 
 const publishedEntry = {
+  version: 1,
   id: "entry-1",
   entryType: "page" as const,
   localeId: "en",
@@ -104,8 +105,10 @@ describe("cms restore UI source", () => {
     const restore = read("lib/cms/restore.ts")
     expect(restore).not.toContain(".delete(cmsRevisions)")
     expect(restore).toContain("db.transaction")
-    expect(restore).toContain('.for("update")')
-    expect(restore).toContain("409")
+    expect(restore).toContain("lockEntry(tx")
+    const workflow = read("lib/cms/publication.ts")
+    expect(workflow).toContain('.for("update")')
+    expect(workflow).toContain("409")
     expect(read("docs/API_AUTH_MATRIX.md")).toContain("POST /api/admin/cms/:id/restore")
   })
 })
@@ -161,7 +164,7 @@ function selectChain() {
       return Object.assign(pending, {
         for(mode?: unknown) {
           dbSelectForUpdate(mode)
-          return Promise.resolve(table === cmsEntries ? entryRows : rows)
+          return Promise.resolve(table === cmsEntries ? entryRows : table === mediaAssets ? [{ id: "hero-old" }] : rows)
         },
       })
     },
@@ -173,11 +176,7 @@ const dbSelect = mock(() => selectChain())
 const dbUpdate = mock((table: unknown) => ({
   set(values: Record<string, unknown>) {
     updates.push({ table, values })
-    return {
-      where() {
-        return undefined
-      },
-    }
+        return { where: () => ({ returning: async () => [{ ...publishedEntry, ...values }] }) }
   },
 }))
 const dbDelete = mock((table: unknown) => {
@@ -198,6 +197,7 @@ function installDb() {
   setDbTransaction(async (fn) =>
     fn({
       select: dbSelect,
+      execute: async () => ({ rows: occupancyRows }),
       insert: dbInsert,
       update: dbUpdate,
       delete: dbDelete,
@@ -213,7 +213,7 @@ function restoreRequest(body: Record<string, unknown>) {
   return new Request("http://localhost/api/admin/cms/entry-1/restore", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ version: 1, ...body }),
   })
 }
 
@@ -241,11 +241,7 @@ describe("POST /api/admin/cms/:id/restore", () => {
     dbUpdate.mockImplementation((table: unknown) => ({
       set(values: Record<string, unknown>) {
         updates.push({ table, values })
-        return {
-          where() {
-            return undefined
-          },
-        }
+        return { where: () => ({ returning: async () => [{ ...publishedEntry, ...values }] }) }
       },
     }))
     dbDelete.mockImplementation((table: unknown) => {
@@ -287,11 +283,12 @@ describe("POST /api/admin/cms/:id/restore", () => {
     expect(await response.json()).toEqual({ error: "Revision not found" })
   })
 
-  test("copies snapshot fields, writes a new revision, keeps old ones, and unpublishes", async () => {
+  test("copies snapshot fields, writes a new revision, keeps old ones, and leaves the public snapshot alone", async () => {
     const response = await POST(restoreRequest({ revisionId: "rev-1" }), context)
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       success: true,
+      version: 2,
       status: "draft",
       routePath: "/original",
     })
@@ -345,12 +342,13 @@ describe("POST /api/admin/cms/:id/restore", () => {
       entityType: "cms_entry",
       entityId: "entry-1",
       metadata: {
-        restoreRevisionId: "rev-1",
+        operation: "restore",
         fromRevisionNumber: 1,
       },
     })
 
-    expect(revalidatePublic).toHaveBeenCalledWith("pages")
+    expect(revalidatePublic).not.toHaveBeenCalled()
+    expect(updates.map(call => call.table)).not.toContain(cmsPublications)
     expect(dbSelectForUpdate).toHaveBeenCalledWith("update")
   })
 
@@ -358,7 +356,7 @@ describe("POST /api/admin/cms/:id/restore", () => {
     occupancyRows = [{ id: "other-entry" }]
     const response = await POST(restoreRequest({ revisionId: "rev-1" }), context)
     expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({ error: "Slug or route is already in use" })
+    expect(await response.json()).toMatchObject({ error: "Slug or route is already in use" })
     expect(updates).toHaveLength(0)
     expect(dbInsertValues).not.toHaveBeenCalled()
   })

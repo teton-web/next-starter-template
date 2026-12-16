@@ -160,10 +160,10 @@ describe("analytics allow-list", () => {
 
     const cmsPatch = read("app/api/admin/cms/[id]/route.ts")
     expect(cmsPatch).toContain('from "@/lib/analytics"')
-    expect(cmsPatch).toContain('trackEvent("cms_publish", { entry_type: entry.entryType })')
-    expect(cmsPatch).toContain('status === "published" && entry.status !== "published"')
+    expect(cmsPatch).toContain('trackEvent("cms_publish", { entry_type: result.entryType })')
+    expect(cmsPatch).toContain('result.status === "published" && !result.wasLive')
     const cmsCalls = cmsPatch.match(/trackEvent\([^)]*\)/g) ?? []
-    expect(cmsCalls).toEqual(['trackEvent("cms_publish", { entry_type: entry.entryType })'])
+    expect(cmsCalls).toEqual(['trackEvent("cms_publish", { entry_type: result.entryType })'])
     for (const call of cmsCalls) expect(call).not.toMatch(pii)
 
     const cmsCreate = read("app/api/admin/cms/route.ts")

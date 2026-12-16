@@ -2,10 +2,10 @@ import { and, desc, eq } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { cmsEntries, cmsRevisions, mediaAssets, mediaUsages, users } from "@/lib/db/schema"
-import { jsonOk, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
+import { jsonOk, parseJson, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
 import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
-import { isReservedSlug, isValidSlug, routeForEntry } from "@/lib/cms/slugs"
+import { claimPath, lockEntry, publicationFor, publishSnapshot, recordRevision, replaceHeroUsage, withdrawSnapshot } from "@/lib/cms/publication"
 import { sanitizeCmsHtml } from "@/lib/cms/sanitize"
 import { canHardDeleteCmsEntry } from "@/lib/cms/delete-pure"
 import { restoreCmsRevision } from "@/lib/cms/restore"
@@ -15,15 +15,14 @@ import { isEnabled } from "@/lib/flags/resolve"
 import {
   INVALID_PUBLISH_AT_MESSAGE,
   SCHEDULED_PUBLISH_DISABLED_MESSAGE,
-  assertPublishAtAllowed,
-  nextCmsStatusForSave,
-  nextPublishAtForSave,
-  nextPublishedAtForSave,
   parsePublishAtInput,
 } from "@/lib/cms/scheduled-publish-pure"
 
 const patchSchema = z.object({
-  title: z.string().min(1).max(200).optional(),
+  version: z.number().int().positive(),
+  redirectPrevious: z.boolean().optional(),
+  unpublish: z.boolean().optional(),
+  title: z.string().trim().min(1, "Enter a title.").max(200).optional(),
   slug: z.string().optional(),
   excerpt: z.string().max(500).nullable().optional(),
   body: z.string().optional(),
@@ -80,6 +79,7 @@ export async function getCmsEntryResponse(
       .orderBy(desc(cmsRevisions.revisionNumber))
     return jsonOk({
       entry,
+      publication: await publicationFor(db, id),
       revisions,
       heroMedia,
       scheduledPublishEnabled: scheduledPublishEnabled ?? (await isEnabled("scheduled_publish")),
@@ -103,149 +103,73 @@ export async function patchCmsEntryResponse(
     const userId = await requireEditor()
     if (userId instanceof Response) return userId
     const { id } = await context.params
-    const [entry] = await db.select().from(cmsEntries).where(eq(cmsEntries.id, id)).limit(1)
-    if (!entry) throw new HttpError(404, "Entry not found")
-
-    let raw: unknown
-    try {
-      raw = await request.json()
-    } catch {
-      throw new HttpError(400, "Invalid JSON body")
-    }
-    const parsedResult = patchSchema.safeParse(raw)
-    if (!parsedResult.success) {
-      throw new HttpError(422, parsedResult.error.message)
-    }
-    const parsed = parsedResult.data
-
+    const parsed = await parseJson(request, patchSchema)
+    if (parsed instanceof Response) return parsed
     if (parsed.restoreRevisionId) {
-      const result = await restoreCmsRevision({
-        entryId: id,
-        revisionId: parsed.restoreRevisionId,
-        userId,
-        request,
+      const restored = await restoreCmsRevision({
+        entryId: id, version: parsed.version, revisionId: parsed.restoreRevisionId, userId, request,
       })
-      return jsonOk({ success: true, ...result })
+      return jsonOk({ success: true, ...restored })
     }
-
-    const slug = parsed.slug && isValidSlug(parsed.slug) ? parsed.slug : entry.slug
-    if (isReservedSlug(slug)) throw new HttpError(400, "Reserved slug")
-    const body = parsed.body !== undefined ? sanitizeCmsHtml(parsed.body) : entry.body
-    const routePath = routeForEntry(entry.entryType, slug)
-    let parsedPublishAt: Date | null | undefined
+    let publishAt: Date | null
     try {
-      parsedPublishAt = parsed.publishAt === undefined ? undefined : parsePublishAtInput(parsed.publishAt)
+      publishAt = parsePublishAtInput(parsed.publishAt) ?? null
     } catch {
       throw new HttpError(422, INVALID_PUBLISH_AT_MESSAGE)
     }
-    try {
-      assertPublishAtAllowed(
-        parsedPublishAt,
-        scheduledPublishEnabled ?? (parsedPublishAt ? await isEnabled("scheduled_publish") : true),
-      )
-    } catch (error) {
-      if (error instanceof Error && error.message === SCHEDULED_PUBLISH_DISABLED_MESSAGE) {
-        throw new HttpError(400, SCHEDULED_PUBLISH_DISABLED_MESSAGE)
-      }
-      throw error
+    if (publishAt && !(scheduledPublishEnabled ?? await isEnabled("scheduled_publish"))) {
+      throw new HttpError(400, SCHEDULED_PUBLISH_DISABLED_MESSAGE)
     }
-    const requestedStatus = parsed.status ?? entry.status
-    const scheduledForStatus = parsedPublishAt === undefined ? entry.publishAt : parsedPublishAt
-    const status = nextCmsStatusForSave({
-      requestedStatus,
-      previousStatus: entry.status,
-      publishAt: scheduledForStatus,
-      now,
-    })
-    const resolvedPublishAt = nextPublishAtForSave({
-      status,
-      previousStatus: entry.status,
-      previousPublishAt: entry.publishAt,
-      previousPublishedAt: entry.publishedAt,
-      parsedPublishAt,
-      now,
-    })
-
-    await db
-      .update(cmsEntries)
-      .set({
+    if (publishAt && (parsed.status !== "published" || publishAt <= now || parsed.unpublish)) {
+      throw new HttpError(422, "Choose a future time to schedule publication.")
+    }
+    const result = await db.transaction(async (tx) => {
+      const entry = await lockEntry(tx, id, parsed.version)
+      const previous = await publicationFor(tx, id)
+      const live = previous && !previous.withdrawnAt
+      if (parsed.unpublish && !live) throw new HttpError(409, "This entry is already offline.")
+      const slug = parsed.slug ?? entry.slug
+      const routePath = await claimPath(tx, entry, slug)
+      const publish = !parsed.unpublish && parsed.status === "published"
+      const renamed = !!previous && previous.routePath !== routePath
+      if (renamed && publish && parsed.redirectPrevious === undefined) {
+        throw new HttpError(422, "Choose whether to redirect the previous address.")
+      }
+      // Saving edits or requesting review cancels any pending release. Only an
+      // explicit Publish or Schedule can move the public copy.
+      const status = publish && !publishAt ? "published" : !parsed.unpublish && parsed.status === "in_review" ? "in_review" : "draft"
+      const next = {
+        ...entry,
         title: parsed.title ?? entry.title,
-        slug,
-        routePath,
-        excerpt: parsed.excerpt === undefined ? entry.excerpt : parsed.excerpt,
-        body,
-        heroMediaId: parsed.heroMediaId === undefined ? entry.heroMediaId : parsed.heroMediaId,
-        status,
-        publishAt: resolvedPublishAt,
-        publishedAt: nextPublishedAtForSave({
-          status,
-          previousPublishedAt: entry.publishedAt,
-          publishAt: resolvedPublishAt,
-          now,
-        }),
-        updatedByUserId: userId,
-        updatedAt: now,
-        translationsStale: Boolean(entry.sourceEntryId) ? false : entry.translationsStale,
-      })
-      .where(eq(cmsEntries.id, id))
-
-    const latest = await db
-      .select({ revisionNumber: cmsRevisions.revisionNumber })
-      .from(cmsRevisions)
-      .where(eq(cmsRevisions.entryId, id))
-      .orderBy(desc(cmsRevisions.revisionNumber))
-      .limit(1)
-
-    await db.insert(cmsRevisions).values({
-      id: crypto.randomUUID(),
-      entryId: id,
-      revisionNumber: (latest[0]?.revisionNumber ?? 0) + 1,
-      snapshot: {
-        title: parsed.title ?? entry.title,
-        slug,
-        body,
+        slug, routePath,
+        body: parsed.body === undefined ? entry.body : sanitizeCmsHtml(parsed.body),
         excerpt: parsed.excerpt === undefined ? entry.excerpt : parsed.excerpt,
         heroMediaId: parsed.heroMediaId === undefined ? entry.heroMediaId : parsed.heroMediaId,
-        status,
-      },
-      createdByUserId: userId,
+        status, publishAt, publishedAt: null, redirectPrevious: renamed && parsed.redirectPrevious === true,
+        version: entry.version + 1, updatedByUserId: userId, updatedAt: now,
+        translationsStale: entry.sourceEntryId ? false : entry.translationsStale,
+      } satisfies typeof entry
+      if (next.heroMediaId !== entry.heroMediaId) await replaceHeroUsage(tx, id, "hero", next.heroMediaId)
+      if (parsed.unpublish) await withdrawSnapshot(tx, id, now)
+      const publishedAt = status === "published" ? await publishSnapshot(tx, next, now) : null
+      const [saved] = await tx.update(cmsEntries).set({ ...next, publishedAt }).where(eq(cmsEntries.id, id)).returning()
+      await recordRevision(tx, saved, userId)
+      const operation = parsed.unpublish ? "unpublish" : publishAt ? "schedule" : publish ? "publish" :
+        status === "in_review" ? "review" : entry.publishAt ? "cancel_schedule" : "draft"
+      await writeAuditLog({
+        actorUserId: userId, action: "update", entityType: "cms_entry", entityId: id,
+        metadata: { operation, version: saved.version, redirect: renamed && publish && next.redirectPrevious },
+        ...auditClientMeta(request),
+      }, tx)
+      return { status, routePath, version: saved.version, publishAt, entryType: entry.entryType, wasLive: !!live }
     })
-
-    if (parsed.heroMediaId !== undefined) {
-      await db
-        .delete(mediaUsages)
-        .where(and(eq(mediaUsages.entityType, "cms_entry"), eq(mediaUsages.entityId, id), eq(mediaUsages.fieldKey, "hero")))
-      if (parsed.heroMediaId) {
-        await db.insert(mediaUsages).values({
-          id: crypto.randomUUID(),
-          assetId: parsed.heroMediaId,
-          entityType: "cms_entry",
-          entityId: id,
-          fieldKey: "hero",
-          sortOrder: 0,
-        })
-      }
+    if (result.status === "published" || parsed.unpublish) {
+      revalidatePublic(result.entryType === "article" ? "articles" : "pages")
     }
-
-    if (entry.sourceEntryId === null && status === "published") {
-      await db
-        .update(cmsEntries)
-        .set({ translationsStale: true })
-        .where(eq(cmsEntries.sourceEntryId, id))
+    if (result.status === "published" && !result.wasLive) {
+      trackEvent("cms_publish", { entry_type: result.entryType })
     }
-
-    revalidatePublic(entry.entryType === "article" ? "articles" : "pages")
-    await writeAuditLog({
-      actorUserId: userId,
-      action: "update",
-      entityType: "cms_entry",
-      entityId: id,
-      ...auditClientMeta(request),
-    })
-    if (status === "published" && entry.status !== "published") {
-      trackEvent("cms_publish", { entry_type: entry.entryType })
-    }
-    return jsonOk({ success: true, status, routePath })
+    return jsonOk({ success: true, ...result })
   } catch (error) {
     return errorResponse(error)
   }
@@ -256,24 +180,20 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     const userId = await requireEditor()
     if (userId instanceof Response) return userId
     const { id } = await context.params
-    const [entry] = await db.select().from(cmsEntries).where(eq(cmsEntries.id, id)).limit(1)
-    if (!entry) throw new HttpError(404, "Entry not found")
-    if (!canHardDeleteCmsEntry(entry.status)) {
-      throw new HttpError(409, "Only draft entries can be deleted")
-    }
-
-    await db
-      .delete(mediaUsages)
-      .where(and(eq(mediaUsages.entityType, "cms_entry"), eq(mediaUsages.entityId, id)))
-    await db.delete(cmsEntries).where(eq(cmsEntries.id, id))
-
-    revalidatePublic(entry.entryType === "article" ? "articles" : "pages")
-    await writeAuditLog({
-      actorUserId: userId,
-      action: "delete",
-      entityType: "cms_entry",
-      entityId: id,
-      ...auditClientMeta(request),
+    const version = z.coerce.number().int().positive().safeParse(new URL(request.url).searchParams.get("version"))
+    if (!version.success) throw new HttpError(422, "Specify the working version.")
+    await db.transaction(async (tx) => {
+      const entry = await lockEntry(tx, id, version.data)
+      const publication = await publicationFor(tx, id)
+      if (!canHardDeleteCmsEntry(entry.status) || entry.publishAt || (publication && !publication.withdrawnAt)) {
+        throw new HttpError(409, "Only offline, unscheduled drafts can be deleted.")
+      }
+      await tx.delete(mediaUsages).where(and(eq(mediaUsages.entityType, "cms_entry"), eq(mediaUsages.entityId, id)))
+      await tx.delete(cmsEntries).where(eq(cmsEntries.id, id))
+      await writeAuditLog({
+        actorUserId: userId, action: "delete", entityType: "cms_entry", entityId: id,
+        ...auditClientMeta(request),
+      }, tx)
     })
     return jsonOk({ success: true })
   } catch (error) {

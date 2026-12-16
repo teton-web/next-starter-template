@@ -9,12 +9,13 @@ import {
   dbInsertValues,
   mockedDb,
   resetSharedDbInsert,
+  setDbTransaction,
 } from "./helpers/mock-db"
 import { authMockExports } from "./helpers/mock-auth"
 import { capabilitiesMockExports } from "./helpers/mock-capabilities"
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { NextRequest } from "next/server"
-import { cmsEntries, cmsRevisions } from "@/lib/db/schema"
+import { cmsEntries, cmsRevisions, cmsPublications } from "@/lib/db/schema"
 import { checkRateLimit, resetMemoryRateLimits } from "@/lib/services/rate-limit"
 
 const track = mock<(_name: string, _props?: Record<string, unknown>) => Promise<void>>(async () => undefined)
@@ -127,6 +128,7 @@ const validContact = {
 }
 
 const draftEntry = {
+  version: 1,
   id: "entry-1",
   entryType: "article" as const,
   localeId: "en",
@@ -163,7 +165,8 @@ function cmsSelectChain() {
       return chain
     },
     limit() {
-      if (table === cmsEntries) return Promise.resolve(entryRows)
+      if (table === cmsEntries) return { for: async () => entryRows }
+      if (table === cmsPublications) return Promise.resolve(entryRows.filter(row => (row as { status: string }).status === "published"))
       if (table === cmsRevisions) return Promise.resolve(latestRevisionRows)
       return Promise.resolve([])
     },
@@ -202,6 +205,13 @@ function cmsRequest(body: Record<string, unknown>) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   })
+}
+
+function cmsTransaction() {
+  setDbTransaction(fn => fn({
+    select: dbSelect, insert: dbInsert, delete: dbDelete, execute: async () => ({ rows: [] }),
+    update: () => ({ set: (values: unknown) => ({ where: () => ({ returning: async () => [values] }) }) }),
+  }))
 }
 
 const cmsContext = { params: Promise.resolve({ id: "entry-1" }) }
@@ -300,7 +310,8 @@ describe("route handlers call trackEvent", () => {
   })
 
   test("CMS draft to published fires cms_publish with entry_type", async () => {
-    const response = await cmsPatch(cmsRequest({ status: "published" }), cmsContext)
+    cmsTransaction()
+    const response = await cmsPatch(cmsRequest({ version: 1, status: "published" }), cmsContext)
     expect(response.status).toBe(200)
     expect(trackEventSpy).toHaveBeenCalledTimes(1)
     expect(trackEventSpy).toHaveBeenCalledWith("cms_publish", { entry_type: "article" })
@@ -308,7 +319,8 @@ describe("route handlers call trackEvent", () => {
 
   test("CMS already published does not fire cms_publish", async () => {
     entryRows = [{ ...draftEntry, status: "published" as const }]
-    const response = await cmsPatch(cmsRequest({ status: "published" }), cmsContext)
+    cmsTransaction()
+    const response = await cmsPatch(cmsRequest({ version: 1, status: "published" }), cmsContext)
     expect(response.status).toBe(200)
     expect(trackEventSpy).not.toHaveBeenCalled()
   })

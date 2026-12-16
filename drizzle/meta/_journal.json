@@ -92,6 +92,13 @@
       "when": 1797453706687,
       "tag": "0012_mail_delivery_status",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797454764309,
+      "tag": "0013_publication_snapshots",
+      "breakpoints": true
     }
   ]
 }

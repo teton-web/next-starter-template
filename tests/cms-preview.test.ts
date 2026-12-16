@@ -119,8 +119,9 @@ describe("unpublished CMS preview (source)", () => {
 
   test("public routes stay published-only and do not load preview queries", () => {
     const queries = read("lib/cms/queries.ts")
-    expect(queries).toContain('eq(cmsEntries.status, "published")')
-    expect(queries).toContain("isLivePublishedEntry")
+    expect(queries).toContain(".from(cmsPublications)")
+    expect(queries).toContain("isNull(cmsPublications.withdrawnAt)")
+    expect(queries).toContain("lte(cmsPublications.publishedAt, new Date())")
     expect(queries).toContain("getCmsEntryForPreview")
 
     const publicPage = read("app/(public)/[slug]/page.tsx")
@@ -179,7 +180,7 @@ describe("unpublished CMS preview (source)", () => {
     const list = read("app/admin/content/page.tsx")
     expect(list).toContain("!data")
     expect(list).toContain("listError")
-    expect(list).toContain("data?.error")
+    expect(list).toContain("Unable to refresh content.")
     expect(list).toContain("Loading…")
     expect(list).toContain("No content yet. Create a draft with the form above.")
     expect(list).toContain("Array.isArray(data?.entries)")

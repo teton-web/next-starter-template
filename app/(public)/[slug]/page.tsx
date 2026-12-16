@@ -1,44 +1,28 @@
+import { cache } from "react"
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { CmsDocument } from "@/components/cms-document"
-import { getPublishedEntryByPath } from "@/lib/cms/queries"
-import { isReservedSlug, routeForEntry } from "@/lib/cms/slugs"
+import { getPublishedEntryByPath, publishedRedirect } from "@/lib/cms/queries"
+import { isValidSlug, isReservedSlug, routeForEntry } from "@/lib/cms/slugs"
 
 type Props = { params: Promise<{ slug: string }> }
 
+const load = cache(async (slug: string) => {
+  if (!isValidSlug(slug) || isReservedSlug(slug)) notFound()
+  const path = routeForEntry("page", slug)
+  const row = await getPublishedEntryByPath(path)
+  if (row) return row
+  const target = await publishedRedirect(path)
+  if (target) permanentRedirect(target)
+  notFound()
+})
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params
-  if (isReservedSlug(slug)) return {}
-  let row: Awaited<ReturnType<typeof getPublishedEntryByPath>> | null = null
-  try {
-    row = await getPublishedEntryByPath(routeForEntry("page", slug))
-  } catch {
-    row = null
-  }
-  if (!row) {
-    notFound()
-    return { title: "Page not found" }
-  }
+  const row = await load((await params).slug)
   return { title: row.entry.title, description: row.entry.excerpt ?? undefined }
 }
 
 export default async function CmsPage({ params }: Props) {
-  const { slug } = await params
-  if (isReservedSlug(slug)) notFound()
-  let row: Awaited<ReturnType<typeof getPublishedEntryByPath>> | null = null
-  try {
-    row = await getPublishedEntryByPath(routeForEntry("page", slug))
-  } catch {
-    row = null
-  }
-  if (!row) notFound()
-
-  return (
-    <CmsDocument
-      title={row.entry.title}
-      body={row.entry.body}
-      heroUrl={row.heroUrl}
-      heroAlt={row.heroAlt}
-    />
-  )
+  const row = await load((await params).slug)
+  return <CmsDocument title={row.entry.title} body={row.entry.body} heroUrl={row.heroUrl} heroAlt={row.heroAlt} />
 }

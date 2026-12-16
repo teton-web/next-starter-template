@@ -4,6 +4,7 @@ import { errorResponse } from "@/lib/api/http-error"
 import { restoreCmsRevision } from "@/lib/cms/restore"
 
 const restoreSchema = z.object({
+  version: z.number().int().positive(),
   revisionId: z.string().min(1),
 })
 
@@ -26,6 +27,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const result = await restoreCmsRevision({
       entryId: id,
       revisionId: parsed.revisionId,
+      version: parsed.version,
       userId,
       request,
     })

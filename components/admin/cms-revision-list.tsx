@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { formFailure, requestJson } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 
 export type CmsRevisionListItem = {
@@ -23,10 +24,14 @@ function snapshotStatus(snapshot: CmsRevisionListItem["snapshot"]) {
 
 export function CmsRevisionList({
   entryId,
+  version,
+  disabled,
   revisions,
   onRestored,
 }: {
   entryId: string
+  version: number
+  disabled: boolean
   revisions: CmsRevisionListItem[]
   onRestored: () => Promise<void>
 }) {
@@ -34,20 +39,18 @@ export function CmsRevisionList({
   const [message, setMessage] = useState("")
 
   async function restore(revisionId: string) {
+    if (disabled || pendingId) return
     setPendingId(revisionId)
     setMessage("")
     try {
-      const response = await fetch(`/api/admin/cms/${entryId}/restore`, {
+      await requestJson(`/api/admin/cms/${entryId}/restore`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ revisionId }),
+        body: JSON.stringify({ revisionId, version }),
       })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        setMessage(typeof body.error === "string" ? body.error : "Restore failed")
-        return
-      }
       await onRestored()
+    } catch (error) {
+      setMessage(formFailure(error).message)
     } finally {
       setPendingId(null)
     }
@@ -75,7 +78,7 @@ export function CmsRevisionList({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={pendingId !== null}
+                disabled={disabled || pendingId !== null}
                 aria-label={`Restore revision ${revision.revisionNumber}`}
                 onClick={() => void restore(revision.id)}
               >
@@ -85,7 +88,7 @@ export function CmsRevisionList({
           ))}
         </ul>
       )}
-      {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+      {message ? <p role="alert" className="text-sm text-muted-foreground">{message}</p> : null}
     </section>
   )
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -32,7 +32,21 @@ async function rehearse(client, cwd, env, temporary) {
   const account = async () => (await client.query(
     "select row_to_json(u) as member, row_to_json(a) as credential from users u join accounts a on a.user_id=u.id",
   )).rows
+  // Upgrade a populated pre-snapshot database as well as exercising the blank chain.
+  const legacy = join(temporary, "legacy")
+  const prefix = journal.entries.filter(entry => entry.idx < 13)
+  mkdirSync(join(legacy, "meta"), { recursive: true })
+  writeFileSync(join(legacy, "meta/_journal.json"), JSON.stringify({ ...journal, entries: prefix }))
+  for (const row of prefix) copyFileSync(join(cwd, "drizzle", row.tag + ".sql"), join(legacy, row.tag + ".sql"))
+  await migrate(drizzle(client), { migrationsFolder: legacy })
+  await client.query(`insert into cms_entries(id,locale_id,entry_type,title,slug,route_path,status,publish_at)
+    select 'legacy-' || v.slug, locales.id, 'page', v.slug, v.slug, '/' || v.slug, v.state::cms_entry_status, v.at
+    from locales cross join (values ('visible','published',null::timestamptz),('private','draft',null),
+    ('future','published',now()+interval '3 days')) v(slug,state,at) where locales.is_default`)
   apply()
+  assert.deepEqual((await client.query("select slug from cms_publications")).rows, [{ slug: "visible" }])
+  assert.equal((await client.query("select count(*)::int as n from cms_entries where status='draft'")).rows[0].n, 2)
+  await client.query("delete from cms_entries where id like 'legacy-%'")
   const first = await migrations()
   assert.equal(first.length, journal.entries.length, "Every migration must apply")
   seed()
@@ -101,7 +115,7 @@ async function main() {
     step("Mail lifecycle with fake transport", "bun", ["integration/mail.ts"], env, copy.root)
     step("Account lifecycle and rollback", "bun", ["integration/accounts.ts"], env, copy.root)
     const suites = {
-      core: {},
+      core: { CRON_SECRET: random() },
       preview: {
         VERCEL_ENV: "preview", PREVIEW_DATABASE_HOST: host, SITE_GATE_PASSWORD: random(),
         CANONICAL_SITE_URL: "https://example.test", SEARCH_INDEXING_ENABLED: "true",

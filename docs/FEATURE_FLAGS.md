@@ -75,9 +75,7 @@ Catalog default is **off**. Schema (`gallery_albums` + `gallery_album_items` on 
 
 Catalog default is **off**. `dependsOn: ["cron"]` is a **hard gate**: `isEnabled('scheduled_publish')` stays false unless `cron` resolves on (which itself requires Doppler `CRON_SECRET`). `/admin/features` reports `enabled: false` and a “Requires cron” / “stays dark” reason until that is true. The admin date picker on `/admin/content/[id]` and `GET /api/cron/publish` stay hidden/404 while the flag is dark. Flag-off cron 404s **before** `requireCronSecret`. Proxy does **not** 404 CMS public routes.
 
-Public queries and the sitemap require `status = published` and (`publish_at` is null or `publish_at <= now()`). A future `publishAt` keeps the entry `draft` or `in_review` until `GET /api/cron/publish` flips it. Unpublished preview may still show those rows to `moderate` admins.
-
-`vercel.json` schedules the worker daily (`0 0 * * *`) so Hobby clones can deploy. Pro clones that want the 1-minute AC can change the cron to `* * * * *`. The worker is cadence-agnostic.
+Public routes read the last active snapshot. A scheduled revision only replaces it when a worker commits. The template uses the daily Vercel cron at 00:00 UTC. See [publishing](PUBLISHING.md) for time zones, plans and recovery.
 
 ## Google OAuth
 

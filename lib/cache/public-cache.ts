@@ -20,6 +20,6 @@ export type PublicInvalidationScope = keyof typeof PUBLIC_INVALIDATION_SCOPES
 
 export function revalidatePublic(scope: PublicInvalidationScope) {
   for (const tag of PUBLIC_INVALIDATION_SCOPES[scope]) {
-    revalidateTag(tag, "max")
+    revalidateTag(tag, { expire: 0 })
   }
 }
