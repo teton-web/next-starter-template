@@ -77,6 +77,8 @@ export default async function CmsPreviewPage({ params }: Props) {
         body={row.entry.body}
         heroUrl={row.heroUrl}
         heroAlt={row.heroAlt}
+        heroWidth={row.heroWidth}
+        heroHeight={row.heroHeight}
       />
     </div>
   )

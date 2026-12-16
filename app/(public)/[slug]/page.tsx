@@ -26,5 +26,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CmsPage({ params }: Props) {
   const row = await load((await params).slug)
-  return <CmsDocument title={row.entry.title} body={row.entry.body} heroUrl={row.heroUrl} heroAlt={row.heroAlt} />
+  return <CmsDocument title={row.entry.title} body={row.entry.body} heroUrl={row.heroUrl} heroAlt={row.heroAlt}
+      heroWidth={row.heroWidth} heroHeight={row.heroHeight} />
 }

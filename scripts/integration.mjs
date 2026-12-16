@@ -8,7 +8,8 @@ import { join } from "node:path"
 import { Client } from "pg"
 import { migrate } from "drizzle-orm/node-postgres/migrator"
 import { drizzle } from "drizzle-orm/node-postgres"
-import { sandbox, step, syntheticEnv } from "./verification.mjs"
+import { sampleImages } from "./performance-fixtures.mjs"
+import { sandbox, step, syntheticEnv, buildEnv } from "./verification.mjs"
 
 const host = "127.0.0.1"
 const random = () => randomBytes(24).toString("hex")
@@ -141,8 +142,9 @@ async function main() {
     for (const [profile, overrides] of Object.entries(suites)) {
       if (selection && profile !== selection) continue
       const settings = { ...env, ...overrides, E2E_PROFILE: profile }
-      step("Build for disposable " + profile + " checks", "bun", ["run", "build"], settings, copy.root)
       const spec = process.env.E2E_SPEC
+      if (profile === "core" && (!spec || spec === "performance")) await sampleImages(copy.root)
+      step("Build for disposable " + profile + " checks", "bun", ["run", "build"], buildEnv(settings), copy.root)
       if (spec && !/^[a-z-]+$/.test(spec)) throw new Error("Supply one spec name without its extension.")
       step("Run Playwright " + profile, "bunx", ["--no-install", "playwright", "test",
         ...(spec ? ["e2e/" + spec + ".spec.ts"] : [])], settings, copy.root)

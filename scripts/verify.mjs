@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { sandbox, step, syntheticEnv } from "./verification.mjs"
+import { sandbox, step, syntheticEnv, buildEnv } from "./verification.mjs"
 
 let checkout
 try {
@@ -16,7 +16,7 @@ try {
   })
   checkout = sandbox(env)
   for (const script of ["env:verify", "lint", "typecheck", "test", "build"]) {
-    step(script, "bun", ["run", script], env, checkout.root)
+    step(script, "bun", ["run", script], script === "build" ? buildEnv(env) : env, checkout.root)
   }
   console.log("\nVerification passed.")
 } catch (error) {

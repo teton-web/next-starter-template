@@ -17,9 +17,9 @@ export async function persistMediaObject(
   if (kind === "image") {
     try {
       const meta = await sharp(bytes).metadata()
-      width = meta.width ?? null
-      height = meta.height ?? null
-      const thumb = await sharp(bytes).resize(400, 400, { fit: "inside" }).jpeg({ quality: 75 }).toBuffer()
+      width = meta.autoOrient.width
+      height = meta.autoOrient.height
+      const thumb = await sharp(bytes).autoOrient().resize(400, 400, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 75 }).toBuffer()
       const thumbKey = key.replace(/\.[^.]+$/, "-thumb.jpg")
       const thumbStored = await driver.put(thumbKey, thumb, "image/jpeg")
       thumbnailKey = thumbStored.key

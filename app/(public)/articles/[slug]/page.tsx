@@ -31,6 +31,7 @@ export default async function ArticlePage({ params }: Props) {
   const row = await load((await params).slug)
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: stringifyForInlineScriptJson(articleJsonLd(row.entry, row.heroUrl)) }} />
-    <CmsDocument title={row.entry.title} body={row.entry.body} heroUrl={row.heroUrl} heroAlt={row.heroAlt} />
+    <CmsDocument title={row.entry.title} body={row.entry.body} heroUrl={row.heroUrl} heroAlt={row.heroAlt}
+      heroWidth={row.heroWidth} heroHeight={row.heroHeight} />
   </>
 }

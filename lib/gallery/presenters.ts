@@ -78,8 +78,8 @@ export function presentGalleryItem(item: GalleryItemSource): GalleryItemView {
 export function presentGalleryAlbums(source: GalleryAlbumSource[]): GalleryAlbumView[] {
   return [...source].sort(compareBySortThenTitle).map((album) => {
     const items = [...album.items].sort(compareBySortThenTitle).map(presentGalleryItem)
-    const coverItem =
-      items.find((item) => item.id === album.coverMediaAssetId) ?? items[0] ?? null
+    const coverItem = items.find((item) => item.id === album.coverMediaAssetId && item.kind === "image") ??
+      items.find((item) => item.kind === "image") ?? null
 
     return {
       id: album.id,

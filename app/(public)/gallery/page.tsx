@@ -1,4 +1,5 @@
 import { readForPage } from "@/lib/db/read"
+import { GalleryPhoto } from "@/components/gallery-photo"
 import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -27,12 +28,11 @@ export default async function GalleryPage() {
         <p className="mt-4 text-muted-foreground">No published albums yet.</p>
       ) : (
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {albums.map((album) => (
+          {albums.map((album, index) => (
             <li key={album.id}>
               <Link href={`/gallery/${album.slug}`} className="group block overflow-hidden rounded-lg border">
                 {album.coverSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={album.coverSrc} alt="" className="aspect-[4/3] w-full object-cover" />
+                  <GalleryPhoto src={album.coverSrc} alt="" first={index === 0} />
                 ) : (
                   <div className="aspect-[4/3] bg-muted" />
                 )}

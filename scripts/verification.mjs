@@ -18,6 +18,15 @@ export function syntheticEnv() {
   }
 }
 
+// Apply after installation only. External font fetching must not be a build dependency.
+export function buildEnv(env) {
+  const blocked = "http://127.0.0.1:1"
+  return {
+    ...env, NODE_USE_ENV_PROXY: "1", HTTP_PROXY: blocked, HTTPS_PROXY: blocked, ALL_PROXY: blocked,
+    NO_PROXY: "127.0.0.1,localhost,::1",
+  }
+}
+
 export function step(label, command, args, env, cwd = process.cwd()) {
   console.log(`\n→ ${label}`)
   const result = spawnSync(command, args, { cwd, env, stdio: "inherit" })

@@ -19,6 +19,21 @@ function setup() {
 }
 
 describe("media write recovery", () => {
+  test("portrait metadata and thumbnails honor the camera orientation", async () => {
+    const sample = await sharp({ create: { width: 120, height: 80, channels: 3, background: "blue" } })
+      .withMetadata({ orientation: 6 }).jpeg().toBuffer()
+    const writes: Buffer[] = []
+    const result = await persistMediaObject({
+      async put(path, content) {
+        writes.push(content)
+        return { key: path, url: "/" + path }
+      },
+    }, "portrait.jpg", sample, "image/jpeg", "image")
+    expect(result).toMatchObject({ width: 80, height: 120 })
+    expect(await sharp(writes[1]).metadata()).toMatchObject({ width: 80, height: 120 })
+    expect(writes[0]).toEqual(sample)
+  })
+
   test("confirmed failure removes new original and successful thumbnail, never prior objects", async () => {
     const { driver, put, del } = setup()
     await expect(withMediaWrite(driver, async (_, objects) => {

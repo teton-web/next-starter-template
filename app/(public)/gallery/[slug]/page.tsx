@@ -1,5 +1,6 @@
 import { cache } from "react"
 import { readForPage } from "@/lib/db/read"
+import { GalleryPhoto } from "@/components/gallery-photo"
 import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -40,15 +41,17 @@ export default async function GalleryAlbumPage({ params }: Props) {
         </p>
       ) : (
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {album.items.map((item) => (
+          {album.items.map((item, index) => (
             <li key={item.id} className="overflow-hidden rounded-lg border">
               {item.kind === "video" ? (
-                <video src={item.src} poster={item.thumbnailSrc} controls className="aspect-[4/3] w-full bg-muted" />
+                <video src={item.src} poster={item.thumbnailSrc !== item.src ? item.thumbnailSrc : undefined}
+                  aria-label={item.title} controls preload="none" className="aspect-[4/3] w-full bg-muted" />
+              ) : item.kind === "document" ? (
+                <a className="block p-3 underline" href={item.src}>View {item.title} (PDF)</a>
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.thumbnailSrc} alt={item.alt ?? ""} className="aspect-[4/3] w-full object-cover" />
+                <GalleryPhoto src={item.src} alt={item.alt ?? ""} first={index === 0} />
               )}
-              <p className="p-3 text-sm font-medium">{item.title}</p>
+              {item.kind !== "document" && <p className="p-3 text-sm font-medium">{item.title}</p>}
             </li>
           ))}
         </ul>

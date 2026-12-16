@@ -57,6 +57,8 @@ export async function getCmsEntryForPreview(idOrSlug: string) {
       entry: cmsEntries,
       heroUrl: mediaAssets.storageUrl,
       heroAlt: mediaAssets.altText,
+      heroWidth: mediaAssets.width,
+      heroHeight: mediaAssets.height,
     })
     .from(cmsEntries)
     .leftJoin(mediaAssets, eq(cmsEntries.heroMediaId, mediaAssets.id))
