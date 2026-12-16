@@ -42,3 +42,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Local-only release rules
+/.public-check.local.json

@@ -34,7 +34,8 @@
     "db:seed": "doppler run -- bun scripts/seed-admin.ts",
     "env:verify": "bun scripts/verify-env-contract.mjs",
     "env:verify:doppler": "doppler run -- bun scripts/verify-env-contract.mjs",
-    "doppler:verify": "bun scripts/verify-doppler-config.mjs"
+    "doppler:verify": "bun scripts/verify-doppler-config.mjs",
+    "check:public": "node scripts/check-public.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
