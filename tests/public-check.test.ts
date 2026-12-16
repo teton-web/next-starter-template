@@ -21,7 +21,7 @@ async function fixture(fn: (tools: {
       GIT_CONFIG_NOSYSTEM: "1",
     }
     const git = (...args: string[]) => {
-      execFileSync("git", ["-c", "user.name=Example", "-c", "user.email=sample@example.test", ...args], { cwd, env })
+      execFileSync("git", ["-c", "user.name=Example", "-c", "user.email=sample@example.com", ...args], { cwd, env })
     }
     git("init", "-q")
     const write = (name: string, content: string | Buffer) => writeFileSync(join(cwd, name), content)

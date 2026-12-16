@@ -87,17 +87,13 @@ describe("source invariants", () => {
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         if (entry.name === "node_modules" || entry.name === "public" || entry.name === "screenshots") continue
-        if (entry.name.startsWith(".") && entry.name !== ".github" && entry.name !== ".wcp") continue
+        if (entry.name.startsWith(".") && entry.name !== ".github") continue
         const full = join(dir, entry.name)
         if (entry.isDirectory()) {
-          if (entry.name === ".wcp") {
-            walk(join(full, "issues"))
-            continue
-          }
           walk(full)
           continue
         }
-        if (/\.(md|ts|tsx|js|yml|yaml|json|example|toml)$/.test(entry.name)) files.push(full)
+        if (/\.(md|ts|tsx|js|mjs|yml|yaml|json|example|toml)$/.test(entry.name)) files.push(full)
       }
     }
     walk(root)
@@ -381,16 +377,14 @@ describe("source invariants", () => {
       expect(agents).toContain("Prefill from the user’s message")
       expect(agents).toContain("Overwrite **`AGENTS.md` in full**")
       expect(agents).toContain("## Onboarded AGENTS.md")
-      expect(agents).toContain("## Notion")
-      expect(agents).toContain("Do not create Linear issues")
-      expect(agents).toContain("Do not write `.linear-project`")
-      expect(agents).not.toContain("Keep a Linear URL")
-      expect(agents).not.toContain("## Linear")
+      expect(agents).toContain("## Work tracking")
+      expect(agents).toContain("No external tracker is required")
+      expect(agents).not.toContain(".wcp/issues")
     } else {
       expect(agents).not.toContain(marker)
-      expect(agents).toContain("## Notion")
+      expect(agents).toContain("## Work tracking")
       expect(agents).toContain("## Secrets")
-      expect(agents).not.toContain("## Linear")
+      expect(agents).toContain("## Product")
     }
   })
 
@@ -398,6 +392,11 @@ describe("source invariants", () => {
     const readme = read("README.md")
     const agents = read("AGENTS.md")
     const pkg = JSON.parse(read("package.json")) as { description?: string }
+    if (JSON.parse(read("package.json")).name !== "next-starter-template") {
+      expect(readme).toContain("https://github.com/teton-web/next-starter-template")
+      expect(agents).toContain("migrations only")
+      return
+    }
     const clonePath = markdownSection(readme, "### Clone path (new product)")
     const maintainers = markdownSection(readme, "### This template (maintainers)")
 
@@ -426,10 +425,8 @@ describe("source invariants", () => {
     const flagsDoc = read("docs/FEATURE_FLAGS.md")
     expect(flagsDoc).not.toContain("app.notion.com")
     expect(readme).toContain("Leave `RESEND_API_KEY` unset unless the app sends mail")
-    expect(readme).toContain("Track work in Notion")
-    expect(readme).toContain("Do not create Linear issues")
-    expect(readme).toContain("Do not write `.linear-project`")
-    expect(readme).not.toContain("Keep a Linear URL")
+    expect(readme).toContain("docs/ONBOARDING.md")
+    expect(readme).not.toContain(".wcp/issues")
     expect(readme).toContain("GitHub **About** and topics")
     expect(readme).toContain("`better-auth`")
     expect(readme).toContain("not Auth.js")
@@ -453,8 +450,7 @@ describe("source invariants", () => {
     expect(agents).not.toContain("Auth.js")
     expect(agents).toContain("`teton-web/next-starter-template`")
     expect(agents).not.toContain("GitHub redirect")
-    expect(agents).toContain("`Acme`")
-    expect(agents).toContain("`acme-com`")
+    expect(agents).toContain("## First-run onboard")
   })
 
   test("admin users API exists, requires admin capability, and has no public register", () => {

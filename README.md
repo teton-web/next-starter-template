@@ -28,19 +28,19 @@ A clone that will become a **product** must run the first-run onboard in [`AGENT
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) (or Node.js 18+)
+- Node.js 24 and [Bun](https://bun.sh) 1.3.9 ([toolchain notes](docs/TOOLCHAIN.md))
 - [Doppler CLI](https://docs.doppler.com/docs/install-cli)
 - A Neon PostgreSQL database
-- Resend account (for email)
+- An optional Resend account for email
 
 ### Clone path (new product)
 
-Use a **new** Doppler project named after the product slug. Do not reuse `next-starter-template` or another product’s Doppler/`DATABASE_URL`. Copy names from `.env.example`. See [docs/DOPPLER_ENV_SETUP.md](docs/DOPPLER_ENV_SETUP.md).
+Use **Use this template** on GitHub or export a clean snapshot. Follow the [one-time onboarding guide](docs/ONBOARDING.md) before connecting providers. Use a **new** Doppler project named after the product slug. Do not reuse `next-starter-template` or another product’s Doppler/`DATABASE_URL`. Copy names from `.env.example`. See [docs/DOPPLER_ENV_SETUP.md](docs/DOPPLER_ENV_SETUP.md).
 
 ```bash
-git clone https://github.com/teton-web/next-starter-template.git <slug>
+git clone <product-repository-url> <slug>
 cd <slug>
-bun install
+bun install --frozen-lockfile
 doppler setup --project <slug> --config development
 bun run env:verify:doppler
 bun run db:migrate
@@ -60,7 +60,7 @@ Work on **this** public template (package name `next-starter-template`) uses the
 ```bash
 git clone https://github.com/teton-web/next-starter-template.git
 cd next-starter-template
-bun install
+bun install --frozen-lockfile
 doppler setup --project next-starter-template --config development
 bun run env:verify:doppler
 bun run db:migrate
@@ -135,7 +135,7 @@ For existing clones that still have Doppler `SITE_GATE_PASSWORD`, the site stays
 
 ## Work tracking
 
-Track work in Notion. The committed queue is `.wcp/issues/`. Each product has one Notion issues database titled with the repo slug. Its description is that repo's git origin URL. Copy an issue file to that database after the file is written. Do not create Linear issues. Do not write `.linear-project`.
+Choose a tracker only if useful. Keep internal work logs and client material out of the repository. Follow the [public release checklist](docs/PUBLIC_RELEASE.md) before publishing.
 
 ## Contributing
 

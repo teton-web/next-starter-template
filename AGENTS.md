@@ -11,13 +11,13 @@ This file is two things: **platform rules** (keep forever) and a **first-run onb
 | **Public template** — `package.json` `name` is `next-starter-template`, or `origin` is `teton-web/next-starter-template` | You are editing the **starter**. Do **not** run product onboard. Do **not** replace this file with a product AGENTS.md. Keep the first-run marker so clones still onboard. |
 | **A product clone** — any other package name, or `/start` just copied these files | If the first-run marker is still present: **onboard before any feature work**. |
 
-`/start` (user Grok skill) scaffolds a copy, then **must execute this first-run protocol** as its onboard phase. Do not invent a second questionnaire. If `/start` is run **inside an existing product clone**, it validates starter bones + `AGENTS.md` / `VISION.md` / `README.md` and repairs gaps — it does not copy the template over the tree.
+`/start` scaffolds a copy, then **must execute this first-run protocol** as its onboard phase. Do not invent a second questionnaire. If `/start` is run **inside an existing product clone**, it validates starter bones + `AGENTS.md` / `VISION.md` / `README.md` and repairs gaps — it does not copy the template over the tree.
 
 ---
 
 ## First-run onboard (product clones only)
 
-**Stop** implementing features, creating Linear issues, committing product UI, or deploying until this file no longer contains `first-run: starter-onboard` and `VISION.md` exists.
+**Stop** implementing features, committing product UI or deploying until this file no longer contains `first-run: starter-onboard` and `VISION.md` exists.
 
 ### 1. Collect answers
 
@@ -25,24 +25,23 @@ Prefill from the user’s message (including a `/start` brief and flags like `--
 
 Required:
 
-1. **Product name** — human title (`Acme`)
-2. **Slug** — repo / Doppler / `package.json` name (`acme-com`)
+1. **Product name** — human title
+2. **Slug** — repo / Doppler / `package.json` name
 3. **Job** — one sentence: who it is for and what it does
 4. **V1** — 3–8 **user-visible** outcomes for the first ship (not “add Postgres”)
 5. **Later / non-goals** — what V1 must not include
-6. **Notion home** — project page URL if one already exists. If none, record `pending`. The issues database title is the slug and its description is the origin URL.
-7. **Public vs gated** — starter default is public marketing + gated `/admin`, or describe the change
-8. **Auth extras** — keep starter (Better Auth credentials, no public signup, optional magic link) or describe the change
+6. **Public vs gated** — starter default is public marketing + gated `/admin`, or describe the change
+7. **Auth extras** — keep starter (Better Auth credentials, no public signup, optional magic link) or describe the change
 
-Optional: canonical domain; brand/voice one-liner; GitHub visibility (default private).
+Optional answers include the canonical domain, brand voice, repository visibility (default private) and a tracker preference. No external tracker is required.
 
-Do **not** ask which framework, ORM, CSS library, or host to use. Stack is locked (see Platform). Do not ask for a Linear team.
+Do **not** ask which framework, ORM, CSS library, or host to use. Stack is locked (see Platform).
 
 If they refuse onboard and want template maintenance on a misnamed copy, stop and say this file still has the first-run marker.
 
 ### 2. Write product files
 
-Use their answers. Do not leave starter identity as *this* product.
+Use their answers once. On a new product copy, use the portable command in [the onboarding guide](docs/ONBOARDING.md) to fill the files below. Review the result and refine the intent and constraints using the supplied brief. Never run onboarding in the public starter checkout.
 
 **`VISION.md`** (create):
 
@@ -88,36 +87,33 @@ Next.js 16 App Router, Better Auth, Neon + Drizzle **migrations only**, Doppler,
 Resend, Tailwind 4, shadcn/ui, starter CMS + media library. Mutations = Route
 Handlers + Zod, not Server Actions.
 
-## Notion
+## Work tracking
 
-- Project page: <url or pending>
-- Issues database: `<slug>` — description is the origin URL; pending until that database exists
-- Do not create Linear issues. Do not write `.linear-project`.
+- <tracking preference or “No external tracker required.”>
+- Keep private issue exports, comments and local workspace state out of version control.
 
 ## Success
 
 - <routes or jobs a user can complete when V1 is real>
 ```
 
-**`README.md`**: product title + job; credit [next-starter-template](https://github.com/teton-web/next-starter-template) (MIT © Teton Web Ventures LLC), no starter git history; stack bullets; install uses **this** slug (`git clone` this repo, `doppler setup --project <slug>`). Must not say `cd next-starter-template`. PRs target `origin/dev`. Say that work is tracked in Notion and in `.wcp/issues/`.
+**`README.md`** includes the product name, job, stack, repository, setup commands for the product slug and attribution to the [starter](https://github.com/teton-web/next-starter-template) (MIT © Teton Web Ventures LLC). PRs target `origin/dev`.
 
-**Work queue:** `.wcp/issues/` is the record. Copy each issue file to the Notion issues database after the file is written. Do not create Linear issues. Do not write `.linear-project`.
-
-**Identity:** `package.json` `name` + `doppler:setup` + `doppler.yaml` `setup.project` → `<slug>`. Config stays `development`. Do not reuse the `next-starter-template` Doppler project.
+**Identity** uses the product slug for package metadata, lockfile, repository links, Doppler setup, and deployment settings. Keep the default config at `development`. Never inherit another repository's Git history, issue exports, database, environment or deployment link.
 
 ### 3. Self-update this file
 
 Overwrite **`AGENTS.md` in full** with [Onboarded AGENTS.md](#onboarded-agentsmd) below, slots filled. That write must:
 
 - **Remove** `<!-- first-run: starter-onboard -->` and every first-run / questionnaire section
-- **Keep** Notion, Product, Secrets (this slug), Database, Auth (plus extras they asked), Conventions
+- **Keep** Work tracking, Product, Secrets (this slug), Database, Auth (plus extras they asked), Conventions
 - Add product constraints from vision (what this app *is*) — do not paste all of `VISION.md`
 
 Onboard is **not done** while this marker remains.
 
 Then commit on `main` (`docs: onboard <product name>`), ensure lowercase `dev` exists and includes that commit. Do not push unless asked.
 
-If the user ran `/start`, continue that skill (Notion issues database + V1 build). Otherwise stop and wait for the next instruction.
+If the user ran `/start`, continue the approved V1 scope. Otherwise stop and wait for the next instruction.
 
 ---
 
@@ -160,11 +156,10 @@ Copy these rules into the onboarded file (Secrets retargeted to `<slug>`).
 Write **only** this (filled). No first-run marker. No questionnaire.
 
 ```markdown
-## Notion
+## Work tracking
 
-- **Project page:** <url or pending>
-- **Issues database:** `<slug>`. Description is this repo's origin URL. Statuses match `.wcp/issues/`: `open`, `in-progress`, `in-review`, `done`, `blocked`, `canceled`. The issue file is the record. Copy it to Notion after the file is written.
-- Do not create Linear issues. Do not write `.linear-project`.
+- <tracking preference or “No external tracker required.”>
+- Keep private issue exports, comments and local workspace state out of version control.
 
 ## Product
 
@@ -208,4 +203,4 @@ Write **only** this (filled). No first-run marker. No questionnaire.
 
 ## Template maintenance (public template only)
 
-When changing the starter: keep `<!-- first-run: starter-onboard -->`, keep Platform accurate, do not add a client product name. First-run questions and the onboarded shape stay in this file so clones can self-update. Track starter work in Notion. Do not create Linear issues. Do not write `.linear-project`.
+When changing the starter: keep `<!-- first-run: starter-onboard -->`, keep Platform accurate, do not add a client product name. First-run questions and the onboarded shape stay in this file so clones can self-update. Follow the maintainer’s coordination instructions outside the public tree. Check [publication rules](docs/PUBLIC_RELEASE.md) before releasing.

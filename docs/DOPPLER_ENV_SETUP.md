@@ -21,10 +21,10 @@ Map Doppler `preview` → Vercel Preview and Doppler `production` → Vercel Pro
 3. From the repo root, link this directory (once per machine):
 
 ```bash
-doppler setup --project next-starter-template --config development
+doppler setup --project <slug> --config development
 ```
 
-`doppler.yaml` defaults to `next-starter-template` / `development`, so `doppler run` works without extra flags after setup.
+`doppler.yaml` defaults to the package name and `development`, so `doppler run` works without extra flags after setup.
 
 4. Run commands through the package scripts:
 
