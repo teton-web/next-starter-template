@@ -2,10 +2,10 @@ import { Pool as NeonPool } from "@neondatabase/serverless"
 import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless"
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres"
 import { Pool as PgPool } from "pg"
-import { isLocalTcpPostgresUrl } from "./connection-pure"
+import { isLocalTcpPostgresUrl, runtimeConnection } from "./connection-pure"
 import * as schema from "./schema"
 
-const connectionString = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL!
+const connectionString = runtimeConnection(process.env)
 
 function createDb() {
   if (isLocalTcpPostgresUrl(connectionString)) {

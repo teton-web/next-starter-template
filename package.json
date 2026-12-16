@@ -39,7 +39,9 @@
     "onboard": "node scripts/onboard.mjs",
     "verify": "node scripts/verify.mjs",
     "test:order": "node scripts/test-order.mjs",
-    "preview:db": "node scripts/neon-preview.mjs"
+    "preview:db": "node scripts/neon-preview.mjs",
+    "preflight": "bun scripts/preflight.ts",
+    "preflight:doppler": "doppler run -- bun scripts/preflight.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

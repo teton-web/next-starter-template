@@ -1,3 +1,5 @@
+import { preview } from "./deployment"
+
 const DEFAULT_INDEXABLE_HOSTS = ["localhost"]
 
 export const NON_INDEXABLE_ROBOTS_TAG = "noindex, nofollow, noarchive, nosnippet"
@@ -31,7 +33,7 @@ export function isSearchIndexingEnabled(env = process.env): boolean {
 }
 
 export function isPreviewDeployment(env = process.env): boolean {
-  return env.VERCEL_ENV?.trim().toLowerCase() === "preview"
+  return preview(env)
 }
 
 export function isSearchIndexingAllowed(env = process.env, host?: string | null): boolean {

@@ -1,3 +1,4 @@
+import { operation } from "@/lib/operations"
 import { and, asc, eq, isNull, isNotNull, lte } from "drizzle-orm"
 import { writeAuditLog } from "@/lib/admin/audit"
 import { revalidatePublic } from "@/lib/cache/public-cache"
@@ -81,8 +82,8 @@ export async function runScheduledPublishWorker(options: {
     try {
       revalidatePublic("pages")
       revalidatePublic("articles")
-    } catch (error) {
-      console.error("scheduled publish revalidate failed", error)
+    } catch {
+      operation("scheduled_publish").finish("failed", "unavailable")
     }
   }
 

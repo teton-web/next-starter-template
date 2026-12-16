@@ -1,3 +1,5 @@
+import { PublicAnalytics } from "@/components/public-analytics"
+import { analyticsEnabled } from "@/lib/deployment"
 import type React from "react"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -20,6 +22,7 @@ export default async function PublicLayout({ children }: { children: React.React
       />
       <div className="flex-1">{children}</div>
       <SiteFooter />
+      {analyticsEnabled() ? <PublicAnalytics /> : null}
     </div>
   )
 }

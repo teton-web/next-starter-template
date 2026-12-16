@@ -105,7 +105,8 @@ describe("source invariants", () => {
       expect(home.test(source)).toBe(false)
       for (const match of source.matchAll(mail)) {
         const domain = match[1].toLowerCase()
-        const allowed = domain === "example.com" || domain === "b.com" || domain.endsWith(".neon.tech")
+        // The provider's documented test sink is the only permitted preview recipient.
+        const allowed = match[0] === "delivered@resend.dev" || domain === "example.com" || domain === "b.com" || domain.endsWith(".neon.tech")
         expect(allowed).toBe(true)
       }
     }

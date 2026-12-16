@@ -1,3 +1,5 @@
+import { preview } from "../deployment"
+
 /** True when DATABASE_URL points at a local TCP Postgres (CI service / docker), not Neon. */
 export function isLocalTcpPostgresUrl(url: string | undefined | null) {
   if (!url?.trim()) return false
@@ -9,9 +11,24 @@ export function isLocalTcpPostgresUrl(url: string | undefined | null) {
   }
 }
 
+export function runtimeConnection(env: Record<string, string | undefined>) {
+  const connection = env.DATABASE_URL || env.NEON_DATABASE_URL
+  if (preview(env)) {
+    try {
+      if (env.DOPPLER_CONFIG && env.DOPPLER_CONFIG !== "preview") throw new Error()
+      const url = new URL(connection ?? "")
+      if (!/^postgres(ql)?:$/.test(url.protocol) || !url.hostname || url.hostname !== env.PREVIEW_DATABASE_HOST ||
+          ["host", "port", "dbname", "service", "hostaddr", "options"].some((key) => url.searchParams.has(key))) throw new Error()
+    } catch {
+      throw new Error("Preview requires a separate DATABASE_URL matching PREVIEW_DATABASE_HOST.")
+    }
+  }
+  return connection
+}
+
 /** Use the same branch and database for the direct migration connection as for runtime. */
 export function migrationConnection(env: Record<string, string | undefined>): string {
-  const runtime = env.DATABASE_URL || env.NEON_DATABASE_URL
+  const runtime = runtimeConnection(env)
   const direct = env.DATABASE_URL_UNPOOLED || runtime
   if (!runtime || !direct) throw new Error("DATABASE_URL is required for migrations.")
   try {

@@ -12,6 +12,8 @@ See also: [ADR 0001](adr/0001-starter-boundaries.md) · clone path in [README.md
 4. Required env still keeps a flag dark (`stripe`, `oauth`, `cron`, galleries blob on Vercel)
 5. Node `isEnabled('site_gate')` also requires a stored password hash in `feature_flags.config` (`passwordHash`). Flag on + empty password stays dark. Proxy learns hash-presence from the `ff_overrides` cookie/`sgh` overlay (never Neon, never the hash bytes). When that overlay is cold, preview/prod `proxy.ts` fetches `GET /api/site-gate/public-state` `{ enforce, hv? }` (Node; `hv` is a SHA-256 of the stored hash encoding, not the password) with a short TTL. Fetch failure fail-closes the gate.
 
+Preview policy can further restrict a configured provider. See the [launch matrix](LAUNCH.md) for isolated preview keys and explicit sandbox switches. The dashboard shows saved and effective state separately. An inactive stored preference resumes automatically when the missing dependency returns. A hard-off still overrides it. Never store provider credentials in the flag config.
+
 `dependsOn` is a hard gate for Node `isEnabled` and `/admin/features` `enabled` (today: `scheduled_publish` requires `cron`). Admins manage flags at `/admin/features` (session + `admin`). PATCH sets `ff_overrides` for the proxy overlay.
 
 ## Node vs proxy

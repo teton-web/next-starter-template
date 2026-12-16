@@ -67,6 +67,15 @@ describe("trackEvent", () => {
     expect(JSON.stringify(track.mock.calls[0]?.[1])).not.toContain("a@b.c")
   })
 
+  test("does not call the server provider for disabled or preview traffic", () => {
+    process.env.FEATURE_ANALYTICS = "0"
+    trackEvent("cms_publish")
+    delete process.env.FEATURE_ANALYTICS
+    process.env.VERCEL_ENV = "preview"
+    trackEvent("contact_submit")
+    expect(track).not.toHaveBeenCalled()
+  })
+
   test("does not send unknown event names", () => {
     trackEvent("not_allowlisted" as (typeof analytics.ANALYTICS_EVENTS)[number], { kind: "image" })
     expect(track).not.toHaveBeenCalled()

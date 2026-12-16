@@ -2,8 +2,6 @@ import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { GeistSans as geistSans } from "geist/font/sans"
 import { GeistMono as geistMono } from "geist/font/mono"
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Providers } from "@/components/providers"
 import { organizationJsonLd, websiteJsonLd, indexingMetadata, buildPageOpenGraph, buildPageAlternates } from "@/lib/seo"
 import { stringifyForInlineScriptJson } from "@/lib/script-json"
@@ -62,8 +60,6 @@ export default function RootLayout({
         <Providers>
           {children}
         </Providers>
-        <Analytics />
-        <SpeedInsights />
       </body>
     </html>
   )

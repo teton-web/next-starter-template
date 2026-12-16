@@ -1,3 +1,4 @@
+import { analyticsEnabled } from "./deployment"
 import { track } from "@vercel/analytics/server"
 
 export const ANALYTICS_EVENTS = [
@@ -32,6 +33,7 @@ export function sanitizeAnalyticsProps(props: Record<string, unknown> | undefine
 }
 
 export function trackEvent(name: AnalyticsEvent, props?: Record<string, unknown>) {
+  if (!analyticsEnabled()) return
   if (!(ANALYTICS_EVENTS as readonly string[]).includes(name)) return
   try {
     void Promise.resolve(track(name, sanitizeAnalyticsProps(props))).catch(() => {})

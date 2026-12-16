@@ -1,3 +1,4 @@
+import { operation } from "@/lib/operations"
 import { unstable_rethrow } from "next/navigation"
 import { NextResponse } from "next/server"
 
@@ -19,6 +20,6 @@ export function errorResponse(error: unknown) {
     return NextResponse.json({ error: error.message, ...(error.details ?? {}) }, { status: error.status })
   }
 
-  console.error("Unhandled API error", error)
-  return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+  const correlationId = operation("api").finish("failed", "internal")
+  return NextResponse.json({ error: "Internal server error", correlationId }, { status: 500 })
 }

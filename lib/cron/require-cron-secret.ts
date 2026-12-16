@@ -1,3 +1,4 @@
+import { previewRestriction } from "@/lib/deployment"
 import { NextResponse } from "next/server"
 
 export const VERCEL_CRON_HEADER = "x-vercel-cron"
@@ -37,7 +38,7 @@ export function isAuthorizedCronRequest(
   env: Record<string, string | undefined> = process.env,
 ) {
   const expected = env.CRON_SECRET?.trim() ?? ""
-  if (!expected) return false
+  if (!expected || previewRestriction("cron", env)) return false
 
   const bearer = bearerToken(request)
   const headerSecret = request.headers.get(CRON_SECRET_HEADER)?.trim() ?? ""

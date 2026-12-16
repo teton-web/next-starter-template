@@ -28,13 +28,18 @@ function wantsHtml(request: NextRequest) {
   return accept.includes("text/html")
 }
 
+// Keep the browser's origin even when a reverse proxy rewrites the server hostname.
+function redirectWithinSite(path: string) {
+  return new NextResponse(null, { status: 303, headers: { Location: safeSiteGateNext(path) } })
+}
+
 function gateRedirect(request: NextRequest, nextPath: string, error?: string) {
   const url = new URL("/site-gate", request.url)
   url.searchParams.set("next", nextPath)
   if (error) {
     url.searchParams.set("error", error)
   }
-  return NextResponse.redirect(url, { status: 303 })
+  return redirectWithinSite(url.pathname + url.search)
 }
 
 function invalidUnlock(request: NextRequest, nextPath: string) {
@@ -89,7 +94,7 @@ export async function POST(request: NextRequest) {
     return invalidUnlock(request, nextPath)
   }
 
-  const response = NextResponse.redirect(new URL(nextPath, request.url), { status: 303 })
+  const response = redirectWithinSite(nextPath)
   response.cookies.set({
     name: SITE_GATE_COOKIE,
     value: cookieValue,

@@ -1,3 +1,4 @@
+import { AccountLink } from "@/components/account-link"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
@@ -27,7 +28,7 @@ export default function Home() {
               <Link href="/contact">Contact</Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link href="/login">Sign in</Link>
+              <AccountLink href="/login">Sign in</AccountLink>
             </Button>
           </div>
         </CardContent>

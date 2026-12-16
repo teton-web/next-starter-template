@@ -108,7 +108,7 @@ describe("POST /api/site-gate", () => {
     installFlagSelect([{ enabled: true, config: { passwordHash: hash } }])
     const response = await POST(formRequest({ password, next: "/admin" }) as never)
     expect(response.status).toBe(303)
-    expect(response.headers.get("location")).toBe("http://localhost/admin")
+    expect(response.headers.get("location")).toBe("/admin")
     const cookie = response.headers.get("set-cookie") ?? ""
     expect(cookie).toContain(`${SITE_GATE_COOKIE}=`)
     const raw = cookie.match(new RegExp(`${SITE_GATE_COOKIE}=([^;]+)`))?.[1]

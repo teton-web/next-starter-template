@@ -40,8 +40,8 @@ describe("writeAuditLogSafe", () => {
       throw new Error("audit_logs unavailable")
     })
     const error = mock(() => undefined)
-    const original = console.error
-    console.error = error
+    const original = console.info
+    console.info = error
     try {
       await expect(
         writeAuditLogSafe({
@@ -52,9 +52,11 @@ describe("writeAuditLogSafe", () => {
         }),
       ).resolves.toBeUndefined()
     } finally {
-      console.error = original
+      console.info = original
     }
     expect(error).toHaveBeenCalled()
+    expect(JSON.stringify(error.mock.calls)).toContain("unavailable")
+    expect(JSON.stringify(error.mock.calls)).not.toContain("audit_logs")
   })
 
   test("writeAuditLog still surfaces insert failures to callers that await it", async () => {

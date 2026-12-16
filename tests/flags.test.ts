@@ -309,12 +309,12 @@ describe("isEnabled resolution", () => {
     ).toBe(false)
     expect(
       await isEnabled("galleries", {
-        env: { VERCEL_ENV: "preview", BLOB_READ_WRITE_TOKEN: "blob" },
+        env: { VERCEL_ENV: "preview", PREVIEW_BLOB_READ_WRITE_TOKEN: "blob" },
         dbEnabled: true,
       }),
     ).toBe(true)
     expect(requiredEnvFor(FLAG_CATALOG.galleries, { VERCEL_ENV: "preview" })).toEqual([
-      "BLOB_READ_WRITE_TOKEN",
+      "PREVIEW_BLOB_READ_WRITE_TOKEN",
     ])
     expect(requiredEnvFor(FLAG_CATALOG.galleries, {})).toEqual([])
   })

@@ -1,3 +1,4 @@
+import { operation } from "@/lib/operations"
 import { count, desc, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { auditLogs, users } from "@/lib/db/schema"
@@ -63,10 +64,11 @@ export async function writeAuditLog(input: WriteAuditLogInput, client: AuditInse
 }
 
 export async function writeAuditLogSafe(input: WriteAuditLogInput) {
+  const audit = operation("database")
   try {
     await writeAuditLog(input)
-  } catch (error) {
-    console.error("Failed to write audit log", error)
+  } catch {
+    audit.finish("failed", "unavailable")
   }
 }
 

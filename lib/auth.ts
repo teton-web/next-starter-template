@@ -4,6 +4,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api"
 import { magicLink } from "better-auth/plugins"
 import { and, eq, isNull, sql } from "drizzle-orm"
 import bcrypt from "bcryptjs"
+import { preview } from "@/lib/deployment"
 import { Resend as ResendClient } from "resend"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
@@ -41,7 +42,7 @@ function emailFrom() {
 }
 
 export function isResendConfigured() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)
+  return !preview() && Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)
 }
 
 function invalidEmailOrPassword() {

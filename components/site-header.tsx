@@ -1,3 +1,4 @@
+import { AccountLink } from "@/components/account-link"
 import Link from "next/link"
 import { siteName } from "@/lib/site-visibility"
 
@@ -53,12 +54,12 @@ export function SiteHeader({
             </Link>
           ))}
         </nav>
-        <Link
+        <AccountLink
           href={signedIn ? "/admin" : "/login"}
           className="inline-flex h-9 shrink-0 items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           {signedIn ? "Admin" : "Sign in"}
-        </Link>
+        </AccountLink>
       </div>
     </header>
   )

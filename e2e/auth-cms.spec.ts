@@ -22,6 +22,11 @@ test("seed admin login then CMS publish is public", async ({ page, request }) =>
   await expect(page).toHaveURL(/\/admin\/content/)
   await expect(page.getByRole("heading", { name: "Content" })).toBeVisible()
   await expect(page.getByText(email)).toBeVisible()
+  await expect(page.locator('script[src*="insights"]')).toHaveCount(0)
+  const readiness = await page.request.get("/api/admin/readiness")
+  expect(readiness.status()).toBe(200)
+  expect((await readiness.json()).ok).toBe(true)
+  expect((await request.get("/api/admin/readiness")).status()).toBe(401)
 
   await page.getByPlaceholder("Title").fill(title)
   const created = page.waitForResponse((response) => {

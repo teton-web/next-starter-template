@@ -129,7 +129,7 @@ describe("feature flag status copy", () => {
     expect(stripe?.enabled).toBe(false)
     expect(stripe?.storedEnabled).toBe(true)
     expect(stripe?.reasons).toContain("Stripe keys missing in Doppler")
-    expect(stripe?.reasons).toContain("Stored on; stays dark until the reasons above are resolved.")
+    expect(stripe?.reasons).toContain("Saved as enabled. Resolve the requirements above to activate it.")
 
     const siteGate = flags.find((flag) => flag.key === "site_gate")
     expect(siteGate?.enabled).toBe(false)
@@ -139,7 +139,7 @@ describe("feature flag status copy", () => {
     const scheduled = flags.find((flag) => flag.key === "scheduled_publish")
     expect(scheduled?.reasons).toContain("Requires cron")
     expect(scheduled?.reasons).toContain("CRON_SECRET missing in Doppler")
-    expect(scheduled?.reasons).toContain("Stored on; stays dark until the reasons above are resolved.")
+    expect(scheduled?.reasons).toContain("Saved as enabled. Resolve the requirements above to activate it.")
     expect(scheduled?.enabled).toBe(false)
     expect(scheduled?.storedEnabled).toBe(true)
 
@@ -152,13 +152,13 @@ describe("feature flag status copy", () => {
     ).find((flag) => flag.key === "scheduled_publish")
     expect(ready?.enabled).toBe(true)
     expect(ready?.reasons).not.toContain("Requires cron")
-    expect(ready?.reasons).not.toContain("Stored on; stays dark until the reasons above are resolved.")
+    expect(ready?.reasons).not.toContain("Saved as enabled. Resolve the requirements above to activate it.")
 
     const auth = flags.find((flag) => flag.key === "auth")
     expect(auth?.platform).toBe(true)
     expect(auth?.toggleable).toBe(false)
     expect(auth?.enabled).toBe(true)
-    expect(auth?.reasons[0]).toBe("Platform flags are always on and cannot be turned off.")
+    expect(auth?.reasons[0]).toBe("Managed by the deployment. This switch is read-only.")
   })
 })
 

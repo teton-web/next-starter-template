@@ -98,8 +98,22 @@ async function main() {
     await rehearse(client, copy.root, env, temporary)
     await client.end()
     client = undefined
-    step("Build for disposable browser checks", "bun", ["run", "build"], env, copy.root)
-    step("Run Playwright", "bunx", ["--no-install", "playwright", "test"], env, copy.root)
+    const suites = {
+      core: {},
+      preview: {
+        VERCEL_ENV: "preview", PREVIEW_DATABASE_HOST: host, SITE_GATE_PASSWORD: random(),
+        CANONICAL_SITE_URL: "https://example.test", SEARCH_INDEXING_ENABLED: "true",
+        RESEND_API_KEY: "synthetic", EMAIL_FROM: "notifications@example.com",
+      },
+    }
+    const selection = process.env.E2E_SUITE
+    if (selection && !Object.hasOwn(suites, selection)) throw new Error("Unknown test suite.")
+    for (const [profile, overrides] of Object.entries(suites)) {
+      if (selection && profile !== selection) continue
+      const settings = { ...env, ...overrides, E2E_PROFILE: profile }
+      step("Build for disposable " + profile + " checks", "bun", ["run", "build"], settings, copy.root)
+      step("Run Playwright " + profile, "bunx", ["--no-install", "playwright", "test"], settings, copy.root)
+    }
   } finally {
     if (client) await client.end().catch(() => {})
     copy?.cleanup()

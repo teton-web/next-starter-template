@@ -1,3 +1,4 @@
+import { operation } from "@/lib/operations"
 import { NextRequest } from "next/server"
 import { jsonError, jsonOk } from "@/lib/api/helpers"
 import { requireCronSecret } from "@/lib/cron/require-cron-secret"
@@ -16,11 +17,13 @@ export async function cronPublishResponse(
   const authorized = requireCronSecret(request)
   if (authorized instanceof Response) return authorized
 
+  const job = operation("scheduled_publish")
   try {
     const result = await run()
+    job.finish("ok")
     return jsonOk({ ok: true, published: result.published })
-  } catch (error) {
-    console.error("scheduled publish worker failed", error)
+  } catch {
+    job.finish("failed", "unavailable")
     return jsonError("Scheduled publish failed", 500)
   }
 }

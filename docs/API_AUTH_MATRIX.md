@@ -31,3 +31,5 @@ Update this table whenever you add a Route Handler.
 Site gate (preview/production only) runs in `proxy.ts` before page auth. `GET /api/health`, `/api/cron/*`, and `POST /api/stripe/webhook` are exempt, like static assets. Cron machine routes use `requireCronSecret` from `lib/cron/require-cron-secret.ts`. The Stripe webhook uses signature verification — do not rely on a session cookie.
 
 Capabilities (`admin` implies `moderate`) live on `users.capabilities`. Use `requireUserId` + `requireCapabilityResponse` from `lib/api/helpers.ts`.
+
+**GET /api/admin/readiness** requires an active administrator. Returns configuration names and effective status only. **GET /api/health** stays public with a boolean database check.

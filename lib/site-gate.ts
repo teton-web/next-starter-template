@@ -114,7 +114,7 @@ export function safeSiteGateNext(value: string | null | undefined) {
 
   try {
     const url = new URL(value, "http://starter.local")
-    if (url.origin !== "http://starter.local" || url.username || url.password) {
+    if (url.origin !== "http://starter.local" || url.username || url.password || url.pathname.startsWith("//")) {
       return "/"
     }
     return `${url.pathname}${url.search}`

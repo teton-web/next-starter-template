@@ -1,3 +1,4 @@
+import { previewRestriction } from "../deployment"
 import {
   FLAG_CATALOG,
   FLAG_KEYS,
@@ -36,7 +37,7 @@ export function killSwitchReason(key: FlagKey): string {
 }
 
 export function platformLockedReason(): string {
-  return "Platform flags are always on and cannot be turned off."
+  return "Managed by the deployment. This switch is read-only."
 }
 
 export function siteGatePasswordReason(): string {
@@ -120,6 +121,8 @@ export function describeFlagStatus(
 
   const reasons: string[] = []
   if (definition.platform) reasons.push(platformLockedReason())
+  const restriction = previewRestriction(key, env)
+  if (restriction) reasons.push(restriction)
   if (lockedOff) reasons.push(killSwitchReason(key))
   const envReason = missingEnvReason(key, missingEnv)
   if (envReason) reasons.push(envReason)
@@ -130,7 +133,7 @@ export function describeFlagStatus(
   const depReason = dependsOnReason(unmetDeps)
   if (depReason) reasons.push(depReason)
   if (storedEnabled === true && !enabled && !lockedOff && !definition.platform) {
-    reasons.push("Stored on; stays dark until the reasons above are resolved.")
+    reasons.push("Saved as enabled. Resolve the requirements above to activate it.")
   }
 
   return {

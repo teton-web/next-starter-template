@@ -1,3 +1,5 @@
+import { previewRestriction } from "../deployment"
+
 type EnvMap = Record<string, string | undefined>
 
 export const GOOGLE_OAUTH_PROVIDER = "google" as const
@@ -29,7 +31,7 @@ function normalizePath(pathname: string) {
 }
 
 export function googleOAuthKeysPresent(env: EnvMap = process.env): boolean {
-  return Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim())
+  return !previewRestriction("oauth", env) && Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim())
 }
 
 /** Flag AND keys. Keys-only is not enough; missing env keeps OAuth dark. */

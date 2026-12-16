@@ -1,3 +1,4 @@
+import { previewRestriction } from "@/lib/deployment"
 import { z } from "zod"
 import Stripe from "stripe"
 import { jsonError } from "@/lib/api/helpers"
@@ -18,7 +19,7 @@ export function defaultCreateCheckoutSession(
 ): CreateCheckoutSession {
   return async (params) => {
     const secret = env.STRIPE_SECRET_KEY?.trim() ?? ""
-    if (!secret) {
+    if (!secret || previewRestriction("stripe", env)) {
       throw new HttpError(503, "Checkout is not configured")
     }
     const stripe = createStripeClient(secret)
@@ -70,7 +71,7 @@ export async function stripeCheckoutPostResponse(
   },
 ) {
   try {
-    if (!options.enabled) {
+    if (!options.enabled || previewRestriction("stripe", options.env ?? process.env)) {
       return jsonError("Not found", 404)
     }
 

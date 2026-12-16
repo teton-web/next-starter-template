@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import { z } from "zod"
+import { mailSettings } from "@/lib/deployment"
 import { Resend } from "resend"
 import { db } from "@/lib/db"
 import { contactInquiries } from "@/lib/db/schema"
@@ -36,9 +37,8 @@ export async function POST(request: NextRequest) {
       ipAddress: ip,
     })
 
-    const apiKey = process.env.RESEND_API_KEY
-    const from = process.env.EMAIL_FROM
-    const to = process.env.CONTACT_TO_EMAIL || from
+    const { apiKey, from, redirect } = mailSettings() ?? {}
+    const to = redirect || process.env.CONTACT_TO_EMAIL || from
     if (apiKey && from && to) {
       const resend = new Resend(apiKey)
       await resend.emails.send({
