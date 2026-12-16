@@ -1,4 +1,4 @@
-# ADR 0001: Starter platform boundaries
+# ADR 0001. Starter platform boundaries
 
 ## Status
 
@@ -6,19 +6,14 @@ Accepted
 
 ## Decision
 
-`next-starter-template` ships:
+The shared platform includes Next.js App Router, Tailwind, Better Auth credentials with invited accounts, roles, locales, Neon PostgreSQL, versioned Drizzle migrations, Doppler configuration, Vercel deployment guidance and local verification. Public pages include articles, contact, privacy and terms. The administrator area provides content editing, revisions, publication snapshots, redirects, media usage, inquiries and an activity log.
 
-- Better Auth credentials + optional magic link
-- Core identity schema + locales
-- Public marketing pages (contact, privacy, terms)
-- CMS entries/revisions (page + article) with draft → review → publish
-- A full media library with usage tracking, archive/purge, and a storage driver (local disk in development, Vercel Blob in preview/production)
-- Doppler-first secrets, migrations-only Drizzle, and search indexing off until `SEARCH_INDEXING_ENABLED=true`
+Use Vercel Blob for deployed uploads and local disk in development. Configure separate preview bindings. Keep search indexing off until a public host is approved. Resend powers optional account and notification email. A credentials-only installation can operate without mail.
 
-It ships **simple pay flagged off**: a single Stripe Checkout Session plus a signed, idempotent webhook, gated by `isEnabled('stripe')` (default off; dark without `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`).
+The [flag catalog](../FEATURE_FLAGS.md) makes review access, waitlist, galleries, Google sign-in, scheduled publication, cron and a single Stripe Checkout payment opt-in. Respect deployment restrictions and provider requirements. The signed, idempotent payment webhook belongs with checkout.
 
-It does **not** ship: product globes/catalogs, SKUs, subscriptions, customer portal, Shopify, i18n URL prefixes, BotID, or BlockNote.
+Product teams own the visual identity, specific content types, catalogs, subscriptions, commerce platforms, customer portals, language-prefixed routing, other editing systems and bot management. A product can add these as its own requirements evolve.
 
 ## Consequences
 
-Forks add locale-prefixed routing (`/es/*`) later using `locales` + `cms_entries.localeId`. Object storage is required on Vercel; local disk is development-only.
+Retain the default locale and entry locale keys for products adding language routes. Preserve product choices when adopting [platform updates](../MAINTENANCE.md). Every shared change should work with synthetic data, no external tracker and optional services disabled.

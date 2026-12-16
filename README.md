@@ -6,7 +6,7 @@ A production-ready Next.js starter with **Better Auth**, Neon/Drizzle **migratio
 
 Platform boundaries: [ADR 0001](docs/adr/0001-starter-boundaries.md) · flags: [docs/FEATURE_FLAGS.md](docs/FEATURE_FLAGS.md).
 
-Pull requests target **`origin/dev`**. Start with the [deployment and launch checklist](docs/LAUNCH.md) and [local verification](docs/TOOLCHAIN.md).
+Pull requests target **`origin/dev`**. Start with the [deployment and launch checklist](docs/LAUNCH.md) and [local verification](docs/TOOLCHAIN.md). For an existing product, follow [downstream maintenance](docs/MAINTENANCE.md).
 
 ## Features
 
@@ -18,13 +18,15 @@ Pull requests target **`origin/dev`**. Start with the [deployment and launch che
 - **Tailwind CSS 4** + **shadcn/ui**
 - **TypeScript** (build fails on type errors)
 - Preview/production **site gate** (flag + hashed password on `/admin/features`; local `dev` ungated)
-- CMS (pages/articles, draft → publish) and **media library**
-- Contact form, privacy/terms, `llms.txt`, OG image
+- [Publishing](docs/PUBLISHING.md) for pages and articles, with separate live copies, revisions, scheduled release and redirects
+- [Media library](docs/MEDIA.md) with search, crops, usage tracking and reviewed batch actions
+- [Site identity](docs/SITE_IDENTITY.md), contact form, privacy and terms, RSS feed, sitemap, `llms.txt` and social images
+- [Activity and retention reporting](docs/OPERATIONS.md) for administrators
 - Session-gated uploads with MIME/signature checks
 
 ## Getting started
 
-A clone that will become a **product** must run the first-run onboard in [`AGENTS.md`](AGENTS.md) (agent asks, then **rewrites** `AGENTS.md`, `VISION.md`, and `README.md`). Do not leave the `first-run: starter-onboard` marker in a product repo.
+Follow the questions in [`AGENTS.md`](AGENTS.md) and run [onboarding](docs/ONBOARDING.md) once in a fresh product repository. The command writes `AGENTS.md`, `VISION.md` and `README.md`, retargets setup and removes the first-run marker. You can run it without an agent or an issue tracker.
 
 ### Prerequisites
 
@@ -105,6 +107,8 @@ See `.env.example`. Required: `DATABASE_URL`, `AUTH_SECRET`.
 
 ## Scripts
 
+Use `bun run verify` from a fresh Git checkout for local release checks with synthetic settings. Run `bun run e2e` separately with [disposable PostgreSQL and Chromium](docs/DATABASE_MIGRATIONS.md). See [performance budgets](docs/PERFORMANCE.md) and [updating a product](docs/MAINTENANCE.md).
+
 ```bash
 bun run lint
 bun run test
@@ -125,7 +129,7 @@ Enable only what the clone needs on `/admin/features`. Full rules: [docs/FEATURE
 
 ## Deployment
 
-Import the repo in Vercel, sync Doppler configs to Preview/Production, run `db:migrate` against those databases, then deploy. Leave `RESEND_API_KEY` unset unless the app sends mail. Setting it enables the email provider at build time.
+Follow the [launch checklist](docs/LAUNCH.md). Link Vercel, sync separate Doppler configs to Preview and Production and run `db:migrate` against their respective databases before deployment. Leave `RESEND_API_KEY` unset unless the app sends mail. Preview uses separate sandbox settings. Run `bun run preflight` with the intended configuration before launch and `bun run smoke --help` for read-only checks against the deployed alias.
 
 ## Site gate (clones)
 

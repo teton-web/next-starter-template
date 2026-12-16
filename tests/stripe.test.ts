@@ -594,9 +594,9 @@ describe("stripe source", () => {
     expect(contract.missingRecommended).not.toContain("STRIPE_SECRET_KEY")
 
     const adr = read("docs/adr/0001-starter-boundaries.md")
-    expect(adr).toContain("simple pay flagged off")
-    expect(adr).toContain("product globes/catalogs")
-    expect(adr).not.toMatch(/does \*\*not\*\* ship: ecommerce/)
+    expect(adr).toContain("single Stripe Checkout payment opt-in")
+    expect(adr).toContain("signed, idempotent payment webhook")
+    expect(adr).toMatch(/Product teams own [^.]+catalogs, subscriptions/)
 
     const flags = read("docs/FEATURE_FLAGS.md")
     const siteGate = flags.slice(flags.indexOf("## Site gate"), flags.indexOf("## Stripe"))

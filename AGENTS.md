@@ -8,8 +8,8 @@ This file is two things: **platform rules** (keep forever) and a **first-run onb
 
 | This tree is… | What to do |
 |---------------|------------|
-| **Public template** — `package.json` `name` is `next-starter-template`, or `origin` is `teton-web/next-starter-template` | You are editing the **starter**. Do **not** run product onboard. Do **not** replace this file with a product AGENTS.md. Keep the first-run marker so clones still onboard. |
-| **A product clone** — any other package name, or `/start` just copied these files | If the first-run marker is still present: **onboard before any feature work**. |
+| **Public template** — `origin` is `teton-web/next-starter-template`, or the package is `next-starter-template` with no confirmed product origin | You are editing the **starter**. Do **not** run product onboard. Do **not** replace this file with a product AGENTS.md. Keep the first-run marker so clones still onboard. |
+| **A product clone** — a fresh export with its own confirmed origin, even while the package still has the starter name, or a previously renamed product | If the first-run marker is still present: **onboard before any feature work**. |
 
 `/start` scaffolds a copy, then **must execute this first-run protocol** as its onboard phase. Do not invent a second questionnaire. If `/start` is run **inside an existing product clone**, it validates starter bones + `AGENTS.md` / `VISION.md` / `README.md` and repairs gaps — it does not copy the template over the tree.
 
@@ -136,7 +136,7 @@ Copy these rules into the onboarded file (Secrets retargeted to `<slug>`).
 
 ### Auth
 
-- Better Auth with credentials; optional Resend magic-link when `RESEND_API_KEY` and `EMAIL_FROM` are set. Public signup is off (`disableSignUp`).
+- Better Auth uses credentials. Resend magic links require `RESEND_API_KEY` and `EMAIL_FROM` and stay off in preview. Public signup is off (`disableSignUp`).
 - Admin pages live at `/admin`. Login is `/login` (not `/admin/login`). Preserve `callbackUrl`.
 
 ### Conventions
@@ -145,7 +145,7 @@ Copy these rules into the onboarded file (Secrets retargeted to `<slug>`).
 - Do not put mock data on production paths.
 - Long-lived `dev` branch is the PR integration branch.
 - CMS: pages/articles with draft → in_review → published. Do not add BlockNote.
-- Media: `/admin/media` is the library; preview/production requires `BLOB_READ_WRITE_TOKEN`. Local disk is development-only.
+- Store media in `/admin/media`. Preview uploads require `PREVIEW_BLOB_READ_WRITE_TOKEN` and production uses `BLOB_READ_WRITE_TOKEN`. Local disk is development-only.
 - Search indexing stays off until `SEARCH_INDEXING_ENABLED=true`.
 - Feature flags: Node `isEnabled` resolution is Doppler `FEATURE_<KEY>=0` (exact `"0"` only) → DB row (optional flags only) → catalog default → key-presence. Platform keys (`auth`, `admin`, `cms`, `media`, `contact`, `seo`, `analytics`, `theme`) stay on and are not UI-off. Optional flags default off. Node may read Neon through a ≤60s memory cache (invalidate on `setFeatureFlag`). `proxy.ts` must not open Neon per request: `lib/flags/proxy-resolve.ts` only — catalog + Doppler `FEATURE_<KEY>=0` + memory/cookie, never `lib/db`. Optional flags fail closed on cold cache / DB errors; platform (`/login`, `/admin`) stays up. Flag-cache cookies HMAC with `AUTH_SECRET`. Site-gate unlock cookies HMAC with `AUTH_SECRET` or `SITE_GATE_SIGNING_SECRET`, never the typed password; MAC payload binds a digest of the current stored hash (or leftover env when there is no hash) so rotation invalidates cookies; leftover `SITE_GATE_PASSWORD` is clone-only when the flag row has no hash. Cold preview/prod proxy fetches `GET /api/site-gate/public-state` (fail-closed). See `docs/FEATURE_FLAGS.md`.
 
@@ -184,7 +184,7 @@ Write **only** this (filled). No first-run marker. No questionnaire.
 
 ## Auth
 
-- Better Auth with credentials; optional Resend magic-link when `RESEND_API_KEY` and `EMAIL_FROM` are set. Public signup is off (`disableSignUp`).
+- Better Auth uses credentials. Resend magic links require `RESEND_API_KEY` and `EMAIL_FROM` and stay off in preview. Public signup is off (`disableSignUp`).
 - Admin pages live at `/admin`. Login is `/login` (not `/admin/login`). Preserve `callbackUrl`.
 - <auth extras from onboard, or omit this bullet>
 
@@ -194,7 +194,7 @@ Write **only** this (filled). No first-run marker. No questionnaire.
 - Do not put mock data on production paths.
 - Long-lived `dev` branch is the PR integration branch.
 - CMS: pages/articles with draft → in_review → published. Do not add BlockNote.
-- Media: `/admin/media` is the library; preview/production requires `BLOB_READ_WRITE_TOKEN`. Local disk is development-only.
+- Store media in `/admin/media`. Preview uploads require `PREVIEW_BLOB_READ_WRITE_TOKEN` and production uses `BLOB_READ_WRITE_TOKEN`. Local disk is development-only.
 - Search indexing stays off until `SEARCH_INDEXING_ENABLED=true`.
 - Feature flags: Node `isEnabled` resolution is Doppler `FEATURE_<KEY>=0` (exact `"0"` only) → DB row (optional flags only) → catalog default → key-presence. Platform keys (`auth`, `admin`, `cms`, `media`, `contact`, `seo`, `analytics`, `theme`) stay on and are not UI-off. Optional flags default off. Node may read Neon through a ≤60s memory cache (invalidate on `setFeatureFlag`). `proxy.ts` must not open Neon per request: `lib/flags/proxy-resolve.ts` only — catalog + Doppler `FEATURE_<KEY>=0` + memory/cookie, never `lib/db`. Optional flags fail closed on cold cache / DB errors; platform (`/login`, `/admin`) stays up. Flag-cache cookies HMAC with `AUTH_SECRET`. Site-gate unlock cookies HMAC with `AUTH_SECRET` or `SITE_GATE_SIGNING_SECRET`, never the typed password; MAC payload binds a digest of the current stored hash (or leftover env when there is no hash) so rotation invalidates cookies; leftover `SITE_GATE_PASSWORD` is clone-only when the flag row has no hash. Cold preview/prod proxy fetches `GET /api/site-gate/public-state` (fail-closed). See `docs/FEATURE_FLAGS.md`.
 ```

@@ -191,7 +191,7 @@ describe("site gate", () => {
     expect(flags).toContain("passwordHash")
     expect(flags).not.toContain("This file does not change site-gate product UX")
 
-    expect(read("AGENTS.md")).toContain("<!-- first-run: starter-onboard -->")
+    expect(read("AGENTS.md")).toContain("SITE_GATE_SIGNING_SECRET")
     expect(read("proxy.ts")).not.toContain("siteGatePassword(")
     expect(read("proxy.ts")).toContain("resolveSiteGateEnforce")
     expect(read("proxy.ts")).toContain("SITE_GATE_PUBLIC_STATE_PATH")

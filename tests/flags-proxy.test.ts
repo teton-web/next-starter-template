@@ -110,7 +110,7 @@ describe("proxy source graph", () => {
     expect(read("docs/FEATURE_FLAGS.md")).toContain("lib/flags/proxy-resolve.ts")
     expect(read("docs/FEATURE_FLAGS.md")).toContain("AUTH_SECRET")
     expect(read("docs/FEATURE_FLAGS.md")).toContain("isolate-local")
-    expect(read("AGENTS.md")).toContain("<!-- first-run: starter-onboard -->")
+    expect(read("AGENTS.md")).toContain("must not open Neon per request")
     expect(read("AGENTS.md")).toContain("lib/flags/proxy-resolve.ts")
   })
 })
