@@ -17,12 +17,12 @@ export default async function WaitlistPage() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
+    <div className="mx-auto max-w-lg px-4 py-16">
       <h1 className="text-3xl font-bold">Waitlist</h1>
       <p className="mt-2 text-muted-foreground">
         Leave your email and we&apos;ll let you know when there&apos;s news.
       </p>
       <WaitlistForm />
-    </main>
+    </div>
   )
 }

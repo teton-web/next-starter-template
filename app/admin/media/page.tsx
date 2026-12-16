@@ -3,6 +3,7 @@
 import Image from "next/image"
 import { useRef, useState } from "react"
 import { BATCH_LIMIT } from "@/lib/media/batch"
+import { ImageDescription } from "@/components/admin/image-description"
 import { MediaBatch } from "@/components/admin/media-batch"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -95,8 +96,8 @@ export default function AdminMediaPage() {
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap items-end gap-3">
-        <label className="grid min-w-0 flex-1 gap-1 text-sm">Search media
-          <Input type="search" className="min-w-36" maxLength={120} placeholder="Filename, title or alt text"
+        <label className="grid min-w-0 flex-[1_1_15rem] gap-1 text-sm">Search media
+          <Input id="search-media" type="search" maxLength={120} placeholder="Filename, title or alt text"
             value={params.get("q") || ""} onChange={event => update({ q: event.target.value }, true)} />
         </label>
         <ListFilter label="File type" value={filters.kind} choices={{ all: "All", image: "Images", video: "Videos", document: "Documents" }}
@@ -146,6 +147,13 @@ export default function AdminMediaPage() {
                 <legend className="sr-only">Actions for {asset.filename}</legend>
                 {asset.kind === "image" && !asset.archivedAt && (
                   <Button size="sm" variant="outline" onClick={event => { cropTrigger.current = event.currentTarget; setCropAsset(asset) }}>Crop</Button>
+                )}
+                {asset.kind === "image" && !asset.archivedAt && (
+                  <ImageDescription asset={asset} onSaved={async () => {
+                    setMessage("Image description updated.")
+                    await mutate()
+                    if (filters.alt !== "all" || filters.q) document.getElementById("search-media")?.focus()
+                  }} />
                 )}
                 <Button size="sm" variant="outline" disabled={!asset.archivedAt && asset.usageCount > 0}
                   onClick={() => void archive(asset.id, !asset.archivedAt)}>{asset.archivedAt ? "Restore" : "Archive"}</Button>

@@ -72,8 +72,8 @@ export default function AdminContentPage() {
         {failure && <p role="alert" id="create-error" className="w-full">{failure}</p>}
       </form>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="grid min-w-0 flex-1 gap-1 text-sm">Search content
-          <Input type="search" className="min-w-36" maxLength={120} value={params.get("q") || ""}
+        <label className="grid min-w-0 flex-[1_1_15rem] gap-1 text-sm">Search content
+          <Input type="search" maxLength={120} value={params.get("q") || ""}
             onChange={event => update({ q: event.target.value }, true)} />
         </label>
         <ListFilter label="Type" value={filters.type} choices={{ all: "All", page: "Pages", article: "Articles" }}
@@ -100,7 +100,7 @@ export default function AdminContentPage() {
                   {entry.livePath && !entry.withdrawnAt ? ` · Live at ${entry.livePath}` : " · Offline"}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button asChild variant="outline" size="sm">
                   <Link href={cmsPreviewPath(entry.id)}>Preview</Link>
                 </Button>

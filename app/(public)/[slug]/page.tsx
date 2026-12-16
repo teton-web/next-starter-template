@@ -2,6 +2,7 @@ import { cache } from "react"
 import type { Metadata } from "next"
 import { notFound, permanentRedirect } from "next/navigation"
 import { pageMetadata } from "@/lib/seo"
+import { readForPage } from "@/lib/db/read"
 import { CmsDocument } from "@/components/cms-document"
 import { getPublishedEntryByPath, publishedRedirect } from "@/lib/cms/queries"
 import { isValidSlug, isReservedSlug, routeForEntry } from "@/lib/cms/slugs"
@@ -11,9 +12,9 @@ type Props = { params: Promise<{ slug: string }> }
 const load = cache(async (slug: string) => {
   if (!isValidSlug(slug) || isReservedSlug(slug)) notFound()
   const path = routeForEntry("page", slug)
-  const row = await getPublishedEntryByPath(path)
+  const row = await readForPage(getPublishedEntryByPath(path))
   if (row) return row
-  const target = await publishedRedirect(path)
+  const target = await readForPage(publishedRedirect(path))
   if (target) permanentRedirect(target)
   notFound()
 })

@@ -1,3 +1,5 @@
+import { pageNumber, PageLinks, PAGE_SIZE, type PageQuery } from "@/components/page-links"
+import { readForPage } from "@/lib/db/read"
 import { DeliveryStatus } from "@/components/admin/delivery-status"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -7,7 +9,7 @@ import { listWaitlistEntries } from "@/lib/admin/dashboard"
 import { formatDashboardDate } from "@/lib/admin/dashboard-pure"
 import { Button } from "@/components/ui/button"
 
-export default async function AdminWaitlistPage() {
+export default async function AdminWaitlistPage(query: PageQuery) {
   const session = await getSession()
 
   if (!session?.user?.id) {
@@ -19,18 +21,20 @@ export default async function AdminWaitlistPage() {
     redirect("/admin")
   }
 
-  const entries = await listWaitlistEntries(100)
+  const page = await pageNumber(query)
+  const rows = await readForPage(listWaitlistEntries(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE))
+  const entries = rows.slice(0, PAGE_SIZE)
 
   return (
     <div className="container mx-auto space-y-8 px-4 py-8">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Waitlist</h1>
         <Button asChild variant="outline" size="sm">
           <Link href="/admin">Back to dashboard</Link>
         </Button>
       </div>
       {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No waitlist entries yet.</p>
+        <p className="text-sm text-muted-foreground">{page === 1 ? "No waitlist entries yet." : "No entries on this page."}</p>
       ) : (
         <ul className="divide-y rounded-lg border">
           {entries.map((entry) => (
@@ -54,6 +58,7 @@ export default async function AdminWaitlistPage() {
           ))}
         </ul>
       )}
+      <PageLinks path="/admin/waitlist" page={page} more={rows.length > PAGE_SIZE} />
     </div>
   )
 }

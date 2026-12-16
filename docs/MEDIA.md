@@ -2,6 +2,8 @@
 
 Use a dedicated public Vercel Blob store per deployment environment. Production reads `BLOB_READ_WRITE_TOKEN`. Preview requires its own `PREVIEW_BLOB_READ_WRITE_TOKEN`. Without a binding local development can use `public/media/`, which stays out of Git. Upload only material intended for public access. Archiving removes library visibility and does not revoke a previously distributed public URL.
 
+Filter by missing descriptions and choose **Edit alt text** to update an image wherever it is used. Deliberately decorative images can keep an empty description. Review the wording in each published context.
+
 ## Writes and failures
 
 - Each upload or crop has a new key under `media/`. Both [Blob](https://vercel.com/docs/vercel-blob/using-blob-sdk) and local disk reject overwrites. A missing thumbnail can fall back to the original file.

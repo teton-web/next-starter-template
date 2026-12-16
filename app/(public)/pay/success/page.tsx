@@ -22,12 +22,12 @@ export default async function PaySuccessPage() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
+    <div className="mx-auto max-w-lg px-4 py-16">
       <h1 className="text-3xl font-bold">{PAY_SUCCESS_HEADING}</h1>
       <p className="mt-2 text-muted-foreground">{PAY_SUCCESS_BODY}</p>
       <Button asChild className="mt-8" variant="outline">
         <Link href="/">Back home</Link>
       </Button>
-    </main>
+    </div>
   )
 }

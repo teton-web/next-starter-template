@@ -29,7 +29,7 @@ export async function listUnpublishedCmsEntries(limit = 20) {
     .limit(clampLimit(limit, 20))
 }
 
-export async function listContactInquiries(limit = HOME_LIMIT) {
+export async function listContactInquiries(limit = HOME_LIMIT, offset = 0) {
   return db
     .select({
       id: contactInquiries.id,
@@ -41,11 +41,11 @@ export async function listContactInquiries(limit = HOME_LIMIT) {
     })
     .from(contactInquiries)
     .leftJoin(mailDeliveries, eq(mailDeliveries.id, sql`'contact:' || ${contactInquiries.id}`))
-    .orderBy(desc(contactInquiries.createdAt))
-    .limit(clampLimit(limit, HOME_LIMIT))
+    .orderBy(desc(contactInquiries.createdAt), desc(contactInquiries.id))
+    .limit(clampLimit(limit, HOME_LIMIT)).offset(offset)
 }
 
-export async function listWaitlistEntries(limit = HOME_LIMIT) {
+export async function listWaitlistEntries(limit = HOME_LIMIT, offset = 0) {
   return db
     .select({
       id: waitlistEntries.id,
@@ -57,8 +57,8 @@ export async function listWaitlistEntries(limit = HOME_LIMIT) {
     })
     .from(waitlistEntries)
     .leftJoin(mailDeliveries, eq(mailDeliveries.id, sql`'waitlist:' || ${waitlistEntries.id}`))
-    .orderBy(desc(waitlistEntries.createdAt))
-    .limit(clampLimit(limit, HOME_LIMIT))
+    .orderBy(desc(waitlistEntries.createdAt), desc(waitlistEntries.id))
+    .limit(clampLimit(limit, HOME_LIMIT)).offset(offset)
 }
 
 export async function listRecentAuditLogs(limit = HOME_LIMIT) {

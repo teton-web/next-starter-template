@@ -71,7 +71,7 @@ export function FeaturesForm({ initialFlags }: { initialFlags: FlagStatus[] }) {
   return (
     <div className="space-y-8">
       {error ? (
-        <div role="alert" className="text-sm text-red-500">
+        <div role="alert" className="text-sm text-red-800 dark:text-red-200">
           {error}
         </div>
       ) : null}

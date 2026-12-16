@@ -1,3 +1,5 @@
+import { cache } from "react"
+import { readForPage } from "@/lib/db/read"
 import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -8,36 +10,22 @@ import { getPublishedGalleryAlbumBySlug } from "@/lib/gallery/queries"
 
 type Props = { params: Promise<{ slug: string }> }
 
+const load = cache(async (slug: string) => {
+  if (!(await isEnabled("galleries"))) notFound()
+  const album = await readForPage(getPublishedGalleryAlbumBySlug(slug))
+  if (!album) notFound()
+  return album
+})
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!(await isEnabled("galleries"))) {
-    notFound()
-  }
-  const { slug } = await params
-  try {
-    const album = await getPublishedGalleryAlbumBySlug(slug)
-    if (!album) notFound()
-    return pageMetadata("/gallery/" + album.slug, { title: album.title, description: album.description, image: album.coverSrc })
-  } catch {
-    notFound()
-  }
+  const album = await load((await params).slug)
+  return pageMetadata("/gallery/" + album.slug, { title: album.title, description: album.description, image: album.coverSrc })
 }
 
 export default async function GalleryAlbumPage({ params }: Props) {
-  if (!(await isEnabled("galleries"))) {
-    notFound()
-  }
-
-  const { slug } = await params
-  let album: Awaited<ReturnType<typeof getPublishedGalleryAlbumBySlug>> = null
-  try {
-    album = await getPublishedGalleryAlbumBySlug(slug)
-  } catch {
-    album = null
-  }
-  if (!album) notFound()
-
+  const album = await load((await params).slug)
   return (
-    <main className="mx-auto max-w-5xl px-4 py-16">
+    <div className="mx-auto max-w-5xl px-4 py-16">
       <p className="text-sm text-muted-foreground">
         <Link href="/gallery" className="hover:underline">
           Gallery
@@ -65,6 +53,6 @@ export default async function GalleryAlbumPage({ params }: Props) {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

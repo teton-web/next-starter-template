@@ -8,7 +8,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t bg-background">
       <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <p>
+        <p className="[overflow-wrap:anywhere]">
           © {year} {name}
         </p>
         <nav aria-label="Legal" className="flex flex-wrap items-center gap-4">

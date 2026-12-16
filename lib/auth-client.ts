@@ -42,7 +42,7 @@ export async function signInGoogle(callbackURL = "/admin") {
 }
 
 export async function signOut() {
-  await authClient.signOut()
+  return authClient.signOut()
 }
 
 export async function forgetPassword(email: string) {

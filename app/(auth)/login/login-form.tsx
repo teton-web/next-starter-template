@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { signIn, signInGoogle, signInMagicLink } from "@/lib/auth-client"
 import { passwordChangeRedirectUrl, safeCallbackUrl } from "@/lib/auth/callback-url-pure"
-import { loginQueryErrorMessage } from "@/lib/auth/login-error-pure"
+import { LOGIN_GENERIC_ERROR, loginQueryErrorMessage } from "@/lib/auth/login-error-pure"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AuthShell } from "@/components/auth-shell"
@@ -35,7 +35,8 @@ function errorMessage(error: { message?: string; status?: number } | null | unde
   if (error?.status === 429) {
     return "Too many requests. Please try again shortly."
   }
-  return error?.message || fallback
+  if ((error?.status ?? 0) >= 500) return "Sign-in is temporarily unavailable. Please try again."
+  return fallback
 }
 
 export function LoginForm({
@@ -57,6 +58,7 @@ export function LoginForm({
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy) return
     setError("")
     setMagicLinkSent(false)
     setLoading(true)
@@ -65,7 +67,7 @@ export function LoginForm({
       const result = await signIn(email, password)
 
       if (result.error) {
-        setError(errorMessage(result.error, "Login failed"))
+        setError(errorMessage(result.error, LOGIN_GENERIC_ERROR))
       } else if (result.data?.user?.mustChangePassword) {
         router.push(passwordChangeRedirectUrl(searchParams.get("callbackUrl")))
         router.refresh()
@@ -83,6 +85,7 @@ export function LoginForm({
   const handleMagicLink = async () => {
     setError("")
     setMagicLinkSent(false)
+    if (busy) return
     if (!email) {
       setError("Enter your email to receive a sign-in link")
       return
@@ -110,7 +113,7 @@ export function LoginForm({
     try {
       const result = await signInGoogle(safeCallbackUrl(searchParams.get("callbackUrl")))
       if (result.error) {
-        setError(errorMessage(result.error, "Login failed"))
+        setError(errorMessage(result.error, LOGIN_GENERIC_ERROR))
         setGoogleLoading(false)
       }
     } catch {
@@ -172,7 +175,7 @@ export function LoginForm({
           />
         </div>
         {error && (
-          <div role="alert" className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-md">
+          <div role="alert" className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950 p-3 rounded-md">
             {error}
           </div>
         )}
@@ -180,7 +183,7 @@ export function LoginForm({
           <p role="status" className="text-sm">Password updated. Sign in with your new password to continue.</p>
         )}
         {magicLinkSent && (
-          <div role="status" className="text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950 p-3 rounded-md">
+          <div role="status" className="text-sm text-green-800 dark:text-green-200 bg-green-50 dark:bg-green-950 p-3 rounded-md">
             If an account with that email exists, we&apos;ve sent a sign-in link.
           </div>
         )}

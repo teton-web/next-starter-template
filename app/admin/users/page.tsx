@@ -3,6 +3,7 @@
 import type React from "react"
 import { useState } from "react"
 import useSWR from "swr"
+import { formFailure, requestJson } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -19,8 +20,6 @@ type AdminUser = {
   createdAt: string | Date
 }
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
-
 function toggleCapability(current: Capability[], cap: Capability, checked: boolean): Capability[] {
   const next = new Set(current)
   if (checked) next.add(cap)
@@ -29,9 +28,9 @@ function toggleCapability(current: Capability[], cap: Capability, checked: boole
 }
 
 export default function AdminUsersPage() {
-  const { data, mutate } = useSWR("/api/admin/users", fetcher)
+  const { data, mutate, error: loadError } = useSWR<{ users: AdminUser[] }>("/api/admin/users", requestJson, { shouldRetryOnError: false })
   const users: AdminUser[] = data?.users ?? []
-  const forbidden = Boolean(data?.error) && !data?.users
+  const forbidden = loadError?.status === 403
   const adminCount = users.filter((user) => !user.disabled && user.capabilities.includes("admin")).length
 
   const [email, setEmail] = useState("")
@@ -40,6 +39,7 @@ export default function AdminUsersPage() {
   const [error, setError] = useState("")
   const [setPasswordUrl, setSetPasswordUrl] = useState("")
   const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState("")
 
   async function inviteUser(event: React.FormEvent, replacePendingId?: string) {
     event.preventDefault()
@@ -47,9 +47,10 @@ export default function AdminUsersPage() {
     const prior = users.find((user) => user.id === replacePendingId)
     setError("")
     setSetPasswordUrl("")
+    setNotice("")
     setPending(true)
     try {
-      const response = await fetch("/api/admin/users", {
+      const body = await requestJson<{ setPasswordUrl?: string }>("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -58,38 +59,41 @@ export default function AdminUsersPage() {
             : { email, name, capabilities: inviteCaps },
         ),
       })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        setError(typeof body.error === "string" ? body.error : "Unable to complete this invite.")
-        return
-      }
       if (typeof body.setPasswordUrl === "string") {
         setSetPasswordUrl(body.setPasswordUrl)
-      }
+      } else setNotice("Invitation submitted for delivery.")
       setEmail("")
       setName("")
       setInviteCaps(["moderate"])
       await mutate()
-    } catch {
-      setError("Could not confirm the invitation. Refresh before trying again.")
+    } catch (failure) {
+      const reason = formFailure(failure)
+      setError(reason.status >= 400 && reason.status < 500 ? reason.message : "Could not confirm the invitation. Refresh before trying again.")
     } finally {
       setPending(false)
     }
   }
 
   async function patchUser(id: string, payload: { capabilities?: string[]; deletedAt?: true }) {
+    if (pending) return
+    if (payload.deletedAt && !window.confirm("Disable this account and sign out every active session?")) return
+    setPending(true)
     setError("")
-    const response = await fetch(`/api/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-    const body = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      setError(typeof body.error === "string" ? body.error : "Unable to update user.")
-      return
+    setNotice("")
+    setSetPasswordUrl("")
+    try {
+      await requestJson(`/api/admin/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      setNotice(payload.deletedAt ? "Account disabled." : "Capabilities saved.")
+      await mutate()
+    } catch (failure) {
+      setError(formFailure(failure).message)
+    } finally {
+      setPending(false)
     }
-    await mutate()
   }
 
   if (forbidden) {
@@ -101,10 +105,16 @@ export default function AdminUsersPage() {
     )
   }
 
+  if (!data) return loadError ? (
+    <div role="alert" className="p-6">Couldn’t load users. <Button onClick={() => void mutate()}>Retry</Button></div>
+  ) : <p role="status" className="p-6">Loading users…</p>
+
   return (
     <div className="container mx-auto space-y-8 px-4 py-8">
       <h1 className="text-2xl font-bold">Users</h1>
 
+      {loadError && <p role="alert">Refresh failed. <Button onClick={() => void mutate()}>Retry</Button></p>}
+      {notice && <p role="status">{notice}</p>}
       <form onSubmit={inviteUser} className="max-w-xl space-y-4 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">Invite</h2>
         <div className="space-y-2">
@@ -150,7 +160,7 @@ export default function AdminUsersPage() {
           </label>
         </fieldset>
         {error ? (
-          <div role="alert" className="text-sm text-red-500">
+          <div role="alert" className="text-sm text-red-800 dark:text-red-200">
             {error}
           </div>
         ) : null}
@@ -163,7 +173,7 @@ export default function AdminUsersPage() {
                 type="button"
                 variant="outline"
                 onClick={() => {
-                  void navigator.clipboard.writeText(setPasswordUrl).catch(() => {})
+                  void navigator.clipboard.writeText(setPasswordUrl).then(() => setNotice("Link copied.")).catch(() => setError("Select and copy the link manually."))
                 }}
               >
                 Copy
@@ -176,6 +186,8 @@ export default function AdminUsersPage() {
         </Button>
       </form>
 
+      <fieldset className="min-w-0" disabled={pending || !!loadError}>
+      <legend className="sr-only">Account controls</legend>
       <ul className="divide-y rounded-lg border">
         {users.length === 0 ? (
           <li className="px-4 py-3 text-sm text-muted-foreground">No users yet.</li>
@@ -266,6 +278,7 @@ export default function AdminUsersPage() {
           })
         )}
       </ul>
+      </fieldset>
     </div>
   )
 }

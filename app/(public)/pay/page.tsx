@@ -22,7 +22,7 @@ export default async function PayPage() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
+    <div className="mx-auto max-w-lg px-4 py-16">
       <h1 className="text-3xl font-bold">Pay</h1>
       <p className="mt-2 text-muted-foreground">
         Complete a one-time payment. You will be redirected to Stripe Checkout.
@@ -30,6 +30,6 @@ export default async function PayPage() {
       <form action="/api/stripe/checkout" method="post" className="mt-8">
         <Button type="submit">Continue to checkout</Button>
       </form>
-    </main>
+    </div>
   )
 }

@@ -1,3 +1,5 @@
+import { pageNumber, PageLinks, PAGE_SIZE, type PageQuery } from "@/components/page-links"
+import { readForPage } from "@/lib/db/read"
 import { DeliveryStatus } from "@/components/admin/delivery-status"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -7,7 +9,7 @@ import { listContactInquiries } from "@/lib/admin/dashboard"
 import { formatDashboardDate } from "@/lib/admin/dashboard-pure"
 import { Button } from "@/components/ui/button"
 
-export default async function AdminContactPage() {
+export default async function AdminContactPage(query: PageQuery) {
   const session = await getSession()
 
   if (!session?.user?.id) {
@@ -19,18 +21,20 @@ export default async function AdminContactPage() {
     redirect("/admin")
   }
 
-  const inquiries = await listContactInquiries(100)
+  const page = await pageNumber(query)
+  const rows = await readForPage(listContactInquiries(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE))
+  const inquiries = rows.slice(0, PAGE_SIZE)
 
   return (
     <div className="container mx-auto space-y-8 px-4 py-8">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Contact</h1>
         <Button asChild variant="outline" size="sm">
           <Link href="/admin">Back to dashboard</Link>
         </Button>
       </div>
       {inquiries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No contact inquiries yet.</p>
+        <p className="text-sm text-muted-foreground">{page === 1 ? "No contact inquiries yet." : "No entries on this page."}</p>
       ) : (
         <ul className="divide-y rounded-lg border">
           {inquiries.map((inquiry) => (
@@ -46,6 +50,7 @@ export default async function AdminContactPage() {
           ))}
         </ul>
       )}
+      <PageLinks path="/admin/contact" page={page} more={rows.length > PAGE_SIZE} />
     </div>
   )
 }

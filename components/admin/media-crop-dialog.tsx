@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 import ReactCrop, { type Crop, type PixelCrop } from "react-image-crop"
 import "react-image-crop/dist/ReactCrop.css"
+import { formFailure, requestJson } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { cropImageToCanvas } from "@/components/admin/crop-image-to-canvas"
 import {
@@ -74,7 +75,7 @@ export function MediaCropDialog({
   const isImage = asset?.kind === "image"
 
   async function saveCrop() {
-    if (!asset || !isImage || !imgRef.current || !completedCrop?.width || !completedCrop.height) return
+    if (pending || !asset || !isImage || !imgRef.current || !completedCrop?.width || !completedCrop.height) return
     setPending(true)
     setMessage("")
     try {
@@ -83,12 +84,9 @@ export function MediaCropDialog({
       const file = await canvasToFile(canvas, outputFilename(asset.filename, type), type)
       const form = new FormData()
       form.set("file", file)
-      const response = await fetch(`/api/admin/media/${asset.id}/crop`, { method: "POST", body: form })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        setMessage(typeof body.error === "string" ? body.error : "Crop failed")
-        return
-      }
+      const body = await requestJson<{ mode: string; width: number; height: number }>(
+        `/api/admin/media/${asset.id}/crop`, { method: "POST", body: form },
+      )
       const dims =
         typeof body.width === "number" && typeof body.height === "number"
           ? ` (${body.width}×${body.height})`
@@ -97,7 +95,7 @@ export function MediaCropDialog({
       await onSaved()
       onOpenChange(false)
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Crop failed")
+      setMessage(formFailure(error).message)
     } finally {
       setPending(false)
     }
@@ -153,7 +151,7 @@ export function MediaCropDialog({
             Current size {asset.width}×{asset.height}
           </p>
         ) : null}
-        {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+        {message ? <p role="alert" className="text-sm text-muted-foreground">{message}</p> : null}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             Cancel

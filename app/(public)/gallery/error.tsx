@@ -1,0 +1,13 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
+
+export default function GalleryError({ retry }: { retry: () => void }) {
+  return (
+    <div className="mx-auto max-w-5xl space-y-4 px-4 py-16">
+      <h1 className="text-2xl font-semibold">Gallery unavailable</h1>
+      <p role="alert">We couldn’t load the gallery. Please try again.</p>
+      <Button onClick={retry}>Try again</Button>
+    </div>
+  )
+}

@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect } from "react"
 
 export default function GlobalError({
   error,
@@ -9,9 +8,6 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  useEffect(() => {
-    console.error(error)
-  }, [error])
 
   return (
     <html lang="en">
@@ -35,10 +31,10 @@ export default function GlobalError({
         <h1 style={{ fontSize: "1.75rem", fontWeight: 700, margin: 0 }}>
           Something went wrong
         </h1>
-        <p style={{ maxWidth: "28rem", lineHeight: 1.6, opacity: 0.85 }}>
+        <p role="alert" style={{ maxWidth: "28rem", lineHeight: 1.6, opacity: 0.85 }}>
           The application failed to load. Please try again.
         </p>
-        {error.digest ? (
+        {typeof error?.digest === "string" && /^\d{1,20}$/.test(error.digest) ? (
           <p style={{ fontSize: "0.75rem", opacity: 0.6 }}>
             Reference: {error.digest}
           </p>

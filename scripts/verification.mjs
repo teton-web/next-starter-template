@@ -9,6 +9,7 @@ export function syntheticEnv() {
   const keys = ["PATH", "HOME", "USER", "LANG", "TMPDIR", "TMP", "TEMP", "SystemRoot", "USERPROFILE", "CI"]
   return {
     ...Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]])),
+    TZ: "UTC",
     NEXT_TELEMETRY_DISABLED: "1",
     NEXT_PUBLIC_SITE_NAME: "Example",
     NEXT_PUBLIC_SITE_URL: "https://example.test",

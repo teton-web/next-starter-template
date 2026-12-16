@@ -28,7 +28,7 @@ export function ForgotPasswordForm({ recoveryEnabled }: { recoveryEnabled: boole
         setError(
           result.error.status === 429
             ? "Too many requests. Please try again shortly."
-            : result.error.message || "Failed to send password reset email",
+            : "Couldn’t send the reset link. Please try again.",
         )
       } else {
         setSuccess(true)
@@ -56,7 +56,7 @@ export function ForgotPasswordForm({ recoveryEnabled }: { recoveryEnabled: boole
     >
       {recoveryEnabled ? (
         success ? (
-          <div role="status" className="text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950 p-3 rounded-md">
+          <div role="status" className="text-sm text-green-800 dark:text-green-200 bg-green-50 dark:bg-green-950 p-3 rounded-md">
             If an account with that email exists, we&apos;ve sent a password reset link.
           </div>
         ) : (
@@ -83,7 +83,7 @@ export function ForgotPasswordForm({ recoveryEnabled }: { recoveryEnabled: boole
               />
             </div>
             {error && (
-              <div role="alert" className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-md">
+              <div role="alert" className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950 p-3 rounded-md">
                 {error}
               </div>
             )}

@@ -1,3 +1,4 @@
+import { readForPage } from "@/lib/db/read"
 import { pageMetadata } from "@/lib/seo"
 import type { Metadata } from "next"
 import Link from "next/link"
@@ -17,10 +18,10 @@ export default async function GalleryPage() {
     notFound()
   }
 
-  const albums = await listPublishedGalleryAlbums()
+  const albums = await readForPage(listPublishedGalleryAlbums())
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-16">
+    <div className="mx-auto max-w-5xl px-4 py-16">
       <h1 className="text-3xl font-bold">Gallery</h1>
       {albums.length === 0 ? (
         <p className="mt-4 text-muted-foreground">No published albums yet.</p>
@@ -47,6 +48,6 @@ export default async function GalleryPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   )
 }

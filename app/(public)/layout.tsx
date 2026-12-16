@@ -4,6 +4,7 @@ import { discoveryAllowed } from "@/lib/discovery"
 import { PublicAnalytics } from "@/components/public-analytics"
 import { analyticsEnabled } from "@/lib/deployment"
 import type React from "react"
+import { SkipLink } from "@/components/skip-link"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { getSession } from "@/lib/auth"
@@ -24,12 +25,13 @@ export default async function PublicLayout({ children }: { children: React.React
     <div className="flex min-h-screen flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: stringifyForInlineScriptJson(organizationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: stringifyForInlineScriptJson(websiteJsonLd()) }} />
+      <SkipLink />
       <SiteHeader
         signedIn={Boolean(session?.user)}
         waitlistEnabled={waitlistEnabled}
         galleriesEnabled={galleriesEnabled}
       />
-      <div className="flex-1">{children}</div>
+      <main id="main-content" tabIndex={-1} className="flex-1 [overflow-wrap:anywhere]">{children}</main>
       <SiteFooter />
       {analyticsEnabled() ? <PublicAnalytics /> : null}
     </div>

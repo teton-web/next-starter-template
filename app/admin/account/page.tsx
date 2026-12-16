@@ -87,12 +87,12 @@ function AdminAccountForm() {
           />
         </div>
         {error && (
-          <div role="alert" className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-md">
+          <div role="alert" className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950 p-3 rounded-md">
             {error}
           </div>
         )}
         {success && (
-          <div role="status" className="text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950 p-3 rounded-md">
+          <div role="status" className="text-sm text-green-800 dark:text-green-200 bg-green-50 dark:bg-green-950 p-3 rounded-md">
             {success}
           </div>
         )}

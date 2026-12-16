@@ -28,10 +28,10 @@ export function SiteHeader({
 
   return (
     <header className="border-b bg-background">
-      <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+      <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
         <Link
           href="/"
-          className="mr-auto inline-flex min-h-9 min-w-0 items-center font-semibold tracking-tight"
+          className="mr-auto inline-flex min-h-10 min-w-0 items-center text-lg font-semibold tracking-tight"
         >
           <SiteBrand />
         </Link>
@@ -55,7 +55,7 @@ export function SiteHeader({
         </nav>
         <AccountLink
           href={signedIn ? "/admin" : "/login"}
-          className="inline-flex h-9 shrink-0 items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-9 shrink-0 items-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent"
         >
           {signedIn ? "Admin" : "Sign in"}
         </AccountLink>

@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation"
 import { discoveryAllowed } from "@/lib/discovery"
 import { articleJsonLd, pageMetadata } from "@/lib/seo"
 import { stringifyForInlineScriptJson } from "@/lib/script-json"
+import { readForPage } from "@/lib/db/read"
 import { CmsDocument } from "@/components/cms-document"
 import { getPublishedEntryByPath, publishedRedirect } from "@/lib/cms/queries"
 import { isValidSlug, isReservedSlug, routeForEntry } from "@/lib/cms/slugs"
@@ -13,9 +14,9 @@ type Props = { params: Promise<{ slug: string }> }
 const load = cache(async (slug: string) => {
   if (!isValidSlug(slug) || isReservedSlug(slug)) notFound()
   const path = routeForEntry("article", slug)
-  const row = await getPublishedEntryByPath(path)
+  const row = await readForPage(getPublishedEntryByPath(path))
   if (row) return row
-  const target = await publishedRedirect(path)
+  const target = await readForPage(publishedRedirect(path))
   if (target) permanentRedirect(target)
   notFound()
 })

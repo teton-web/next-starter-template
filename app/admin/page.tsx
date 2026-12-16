@@ -41,7 +41,7 @@ export default async function AdminPage() {
 
       {canModerate ? (
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Drafts</h2>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin/content">View content</Link>
@@ -52,14 +52,14 @@ export default async function AdminPage() {
           ) : (
             <ul className="divide-y rounded-lg border">
               {drafts.map((entry) => (
-                <li key={entry.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                <li key={entry.id} className="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
                   <div>
                     <p className="font-medium">{entry.title}</p>
                     <p className="text-xs text-muted-foreground">
                       {entry.entryType} · {entry.status} · {entry.routePath}
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button asChild variant="outline" size="sm">
                       <Link href={cmsPreviewPath(entry.id)}>Preview</Link>
                     </Button>
@@ -76,7 +76,7 @@ export default async function AdminPage() {
 
       {canAdmin ? (
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Contact</h2>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin/contact">View all</Link>
@@ -103,7 +103,7 @@ export default async function AdminPage() {
 
       {canAdmin ? (
         <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Recent activity</h2>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin/audit">View audit</Link>

@@ -4,26 +4,25 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Main theme - clean, minimal */
-  --background: oklch(0.98 0 0);
-  --foreground: oklch(0.15 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.15 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.15 0 0);
-  --primary: oklch(0.35 0.15 250); /* Tech blue */
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.92 0 0);
-  --secondary-foreground: oklch(0.15 0 0);
-  --muted: oklch(0.95 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.6 0.2 150);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.88 0 0);
-  --input: oklch(0.88 0 0);
-  --ring: oklch(0.35 0.15 250);
+  --background: #fafbf9;
+  --foreground: #192930;
+  --card: #ffffff;
+  --card-foreground: #192930;
+  --popover: #ffffff;
+  --popover-foreground: #192930;
+  --primary: #075c56;
+  --primary-foreground: #ffffff;
+  --secondary: #dfeee9;
+  --secondary-foreground: #123d39;
+  --muted: #eef2f0;
+  --muted-foreground: #526563;
+  --accent: #e0f0eb;
+  --accent-foreground: #11443d;
+  --destructive: #a52233;
+  --destructive-foreground: #ffffff;
+  --border: #d7e0dd;
+  --input: #788b89;
+  --ring: #006660;
   /* Chart colors for shadcn/ui charts support */
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -43,25 +42,25 @@
 }
 
 .dark {
-  --background: oklch(0.12 0 0);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.15 0 0);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: oklch(0.15 0 0);
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.65 0.2 240);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.22 0 0);
-  --secondary-foreground: oklch(0.95 0 0);
-  --muted: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.6 0 0);
-  --accent: oklch(0.7 0.22 160);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.25 0 0);
-  --input: oklch(0.25 0 0);
-  --ring: oklch(0.65 0.2 240);
+  --background: #0e191b;
+  --foreground: #f0f7f6;
+  --card: #172526;
+  --card-foreground: #f0f7f6;
+  --popover: #172526;
+  --popover-foreground: #f0f7f6;
+  --primary: #91e5ce;
+  --primary-foreground: #0f2c2a;
+  --secondary: #23423e;
+  --secondary-foreground: #f0f7f6;
+  --muted: #203032;
+  --muted-foreground: #b1c7c5;
+  --accent: #294844;
+  --accent-foreground: #e3f7f4;
+  --destructive: #ffa4af;
+  --destructive-foreground: #390713;
+  --border: #354b4d;
+  --input: #799191;
+  --ring: #91e5ce;
   /* Dark mode chart colors */
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -128,5 +127,26 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    color: var(--primary-foreground);
+    background: var(--primary);
+  }
+  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  :where(a, button, input, textarea, select) {
+    scroll-margin-block: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

@@ -46,7 +46,7 @@ function ResetPasswordForm() {
       const result = await resetPassword(token, password)
 
       if (result.error) {
-        setError(result.error.message || "Failed to reset password")
+        setError(result.error.status === 429 ? "Too many requests. Please try again shortly." : "Couldn’t reset the password. Check the link or request a new one.")
       } else {
         setSuccess(true)
         setTimeout(() => {
@@ -72,7 +72,7 @@ function ResetPasswordForm() {
       }
     >
       {success ? (
-        <div role="status" className="text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950 p-3 rounded-md">
+        <div role="status" className="text-sm text-green-800 dark:text-green-200 bg-green-50 dark:bg-green-950 p-3 rounded-md">
           Password updated. All devices have been signed out. Sign in with your new password.
         </div>
       ) : (
@@ -118,7 +118,7 @@ function ResetPasswordForm() {
             />
           </div>
           {error && (
-            <div role="alert" className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-md">
+            <div role="alert" className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950 p-3 rounded-md">
               {error}
             </div>
           )}

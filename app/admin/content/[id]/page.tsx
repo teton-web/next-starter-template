@@ -50,7 +50,7 @@ export default function EditCmsEntryPage() {
 function Editor({ id }: { id: string }) {
   const router = useRouter()
   const endpoint = `/api/admin/cms/${id}`
-  const { data, error, mutate } = useSWR<EditorData>(endpoint, requestJson)
+  const { data, error, mutate } = useSWR<EditorData>(endpoint, requestJson, { shouldRetryOnError: false })
   const [selectedHero, setSelectedHero] = useState<HeroMediaOption | null>(null)
   const [draft, setDraft] = useState<Entry | null>(null)
   const [schedule, setSchedule] = useState<{ local: string; instant: string } | null>(null)
@@ -137,7 +137,7 @@ function Editor({ id }: { id: string }) {
           {" "}{scheduledPublishEnabled ? "Saving a draft, restoring or requesting review cancels this schedule." : "Scheduling is paused."}</p>}
       </div>
       {error && <p role="alert">Refresh failed. Showing the last saved copy. <Button onClick={() => void mutate()}>Retry</Button></p>}
-      <fieldset disabled={pending} className="min-w-0 space-y-4">
+      <fieldset aria-busy={pending} disabled={pending} className="min-w-0 space-y-4">
         <legend className="sr-only">Edit working copy</legend>
         <div className="space-y-2">
           <Label htmlFor="cms-title">Title</Label>
@@ -160,13 +160,15 @@ function Editor({ id }: { id: string }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="cms-excerpt">Excerpt</Label>
-          <Input id="cms-excerpt" maxLength={500} value={entry.excerpt ?? ""} onChange={(e) => change({ excerpt: e.target.value })} />
+          <Input id="cms-excerpt" aria-invalid={!!failure?.fields.excerpt} aria-describedby={failure?.fields.excerpt ? "excerpt-error" : undefined} maxLength={500} value={entry.excerpt ?? ""} onChange={(e) => change({ excerpt: e.target.value })} />
+          {failure?.fields.excerpt && <p id="excerpt-error">{failure.fields.excerpt}</p>}
         </div>
         <HeroPicker value={entry.heroMediaId} known={selectedHero?.id === entry.heroMediaId ? selectedHero : data.heroMedia}
           onSelect={value => { setSelectedHero(value); change({ heroMediaId: value?.id ?? null }) }} />
         <div className="space-y-2">
           <Label htmlFor="cms-body">Body</Label>
-          <Textarea id="cms-body" rows={12} value={entry.body} onChange={(e) => change({ body: e.target.value })} />
+          <Textarea id="cms-body" aria-invalid={!!failure?.fields.body} aria-describedby={failure?.fields.body ? "body-error" : undefined} rows={12} value={entry.body} onChange={(e) => change({ body: e.target.value })} />
+          {failure?.fields.body && <p id="body-error">{failure.fields.body}</p>}
         </div>
         {scheduledPublishEnabled && (
           <div className="space-y-2 rounded-lg border p-4">
@@ -193,6 +195,7 @@ function Editor({ id }: { id: string }) {
             <Button variant="outline" disabled={!instant || !!conflict} onClick={() => void save("schedule")}>Schedule</Button>
           </div>
         )}
+        {pending && <p role="status">Saving…</p>}
         {message && <p role="status">{message}</p>}
         {(failure || conflict) && <div role="alert" className="space-y-2">
           <p>{failure?.message ?? "A newer version exists. Copy your changes before reloading."}</p>

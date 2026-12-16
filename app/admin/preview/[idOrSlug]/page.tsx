@@ -6,6 +6,7 @@ import { checkCapability } from "@/lib/auth/capabilities"
 import { getCmsEntryForPreview } from "@/lib/cms/queries"
 import { cmsPreviewPath, isUnpublishedCmsStatus } from "@/lib/cms/preview-pure"
 import { noindexMetadata } from "@/lib/seo"
+import { readForPage } from "@/lib/db/read"
 import { CmsDocument } from "@/components/cms-document"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (!session?.user?.id) return { title: "Preview", ...robots }
     const allowed = await checkCapability(session.user.id, "moderate")
     if (!allowed) return { title: "Preview", ...robots }
-    const row = await getCmsEntryForPreview(idOrSlug)
+    const row = await readForPage(getCmsEntryForPreview(idOrSlug))
     return {
       title: row ? `Preview: ${row.entry.title}` : "Preview",
       ...robots,
@@ -47,12 +48,7 @@ export default async function CmsPreviewPage({ params }: Props) {
   const callbackPath = cmsPreviewPath(idOrSlug)
   await requirePreviewEditor(callbackPath)
 
-  let row: Awaited<ReturnType<typeof getCmsEntryForPreview>> = null
-  try {
-    row = await getCmsEntryForPreview(idOrSlug)
-  } catch {
-    row = null
-  }
+  const row = await getCmsEntryForPreview(idOrSlug)
   if (!row) notFound()
 
   const unpublished = isUnpublishedCmsStatus(row.entry.status)

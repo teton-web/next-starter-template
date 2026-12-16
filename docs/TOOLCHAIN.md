@@ -23,3 +23,11 @@ Run `bun run verify` at the Git root. This checks the staged and working files, 
 - Run `bun run audit` separately with registry access.
 - Run `bun run e2e` separately with PostgreSQL tools and Playwright Chromium installed. See [database checks](DATABASE_MIGRATIONS.md).
 - Before pushing, run `bun run check:public --template --ref HEAD` and review [publication guidance](PUBLIC_RELEASE.md).
+
+## Browser and accessibility checks
+
+Run `E2E_SUITE=core E2E_SPEC=accessibility bun run e2e` for Chromium with synthetic accounts and content. The browser checks widths of 320, 390, 768 and 1440 CSS pixels in both system themes. The narrow phone and tablet use 125% root text. Checks include visible keyboard focus, skip targets, accessible names, error announcements, dialogs, reduced motion, no horizontal page scrolling, control overlap and automated axe rules. Include `E2E_CAPTURE=1` to keep local screenshots in the printed temporary directory. Remove that directory after inspection. Keep screenshots, traces, reports and private data out of Git.
+
+Use `E2E_SPEC=forms` for error and recovery scenarios, `E2E_SPEC=library` for search races and keyboard selection and `E2E_SPEC=pages` for the paginated article and inbox views. The article error boundary uses the Next.js [retry callback](https://nextjs.org/docs/app/api-reference/file-conventions/error) to request fresh server data. Exercise these paths again after upgrading the framework.
+
+Check product content manually on a phone and with desktop zoom, a screen reader and keyboard alone before launch. Review reading order, labels, focus return, long words, custom media alternatives and contrast after replacing colors. Automation covers the starter fixtures and cannot certify the accessibility of a downstream site.

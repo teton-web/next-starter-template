@@ -116,6 +116,10 @@ async function main() {
     step("Account lifecycle and rollback", "bun", ["integration/accounts.ts"], env, copy.root)
     step("Media transactions and reconciliation", "bun", ["integration/media.ts"], env, copy.root)
     step("Read-only retention thresholds", "bun", ["integration/retention.ts"], env, copy.root)
+    if (process.env.E2E_CAPTURE === "1") {
+      env.E2E_SCREENSHOTS = mkdtempSync(join(tmpdir(), "site-screens-"))
+      console.log("Local screenshots", env.E2E_SCREENSHOTS)
+    }
     const suites = {
       core: { CRON_SECRET: random() },
       indexed: {
