@@ -8,7 +8,7 @@ export function parsePagination(
 ): { limit: number; offset: number } {
   const rawLimit = Number(searchParams.get("limit"))
   const rawOffset = Number(searchParams.get("offset"))
-  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, maxLimit) : defaultLimit
-  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.floor(rawOffset) : 0
+  const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(Math.floor(rawLimit), maxLimit) : defaultLimit
+  const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? Math.min(2_147_483_647, Math.floor(rawOffset)) : 0
   return { limit, offset }
 }

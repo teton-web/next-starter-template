@@ -1,7 +1,7 @@
-import { desc, eq } from "drizzle-orm"
+import { listContent } from "@/lib/cms/library"
 import { z } from "zod"
 import { db } from "@/lib/db"
-import { cmsEntries, cmsPublications } from "@/lib/db/schema"
+import { cmsEntries } from "@/lib/db/schema"
 import { jsonOk, parseJson, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
 import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
@@ -27,17 +27,11 @@ async function requireEditor() {
   return userId
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const auth = await requireEditor()
     if (auth instanceof Response) return auth
-    const entries = await db.select({
-      id: cmsEntries.id, version: cmsEntries.version, title: cmsEntries.title, slug: cmsEntries.slug,
-      entryType: cmsEntries.entryType, status: cmsEntries.status, routePath: cmsEntries.routePath,
-      publishAt: cmsEntries.publishAt, livePath: cmsPublications.routePath, withdrawnAt: cmsPublications.withdrawnAt,
-    }).from(cmsEntries).leftJoin(cmsPublications, eq(cmsPublications.id, cmsEntries.id))
-      .orderBy(desc(cmsEntries.updatedAt), cmsEntries.id)
-    return jsonOk({ entries })
+    return jsonOk(await listContent(new URL(request.url).searchParams))
   } catch (error) {
     return errorResponse(error)
   }

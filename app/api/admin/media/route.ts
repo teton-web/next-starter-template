@@ -1,15 +1,18 @@
 import { NextRequest } from "next/server"
-import { and, desc, eq, ilike, isNotNull, isNull, sql } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
 import { mediaAssets, mediaUsages } from "@/lib/db/schema"
-import { jsonOk, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
+import { jsonOk, parseJson, requireCapabilityResponse, requireUserId } from "@/lib/api/helpers"
 import { errorResponse, HttpError } from "@/lib/api/http-error"
 import { auditClientMeta, writeAuditLog } from "@/lib/admin/audit"
 import { getStorageDriver, storageNotConfiguredMessage } from "@/lib/storage"
 import { withMediaWrite } from "@/lib/media/writes"
 import { persistMediaObject } from "@/lib/media/persist"
 import { mediaObjectKey, validateUploadFile } from "@/lib/media/validate-upload"
+import { mediaQuery } from "@/lib/admin/list-query"
+import { listMedia } from "@/lib/media/library"
+import { checkCapability } from "@/lib/auth/capabilities"
 import { mediaLifecycle } from "@/lib/media/lifecycle"
 import { trackEvent } from "@/lib/analytics"
 
@@ -39,55 +42,11 @@ export async function GET(request: NextRequest) {
     const auth = await requireAdmin()
     if (auth instanceof Response) return auth
 
-    const { searchParams } = request.nextUrl
-    const q = searchParams.get("q")
-    const kind = searchParams.get("kind")
-    const archiveFilter = searchParams.get("archive") || "active"
-    const usageFilter = searchParams.get("usage") || "all"
-
-    const filters = []
-    if (q) filters.push(ilike(mediaAssets.filename, `%${q}%`))
-    if (kind === "image" || kind === "video" || kind === "document") {
-      filters.push(eq(mediaAssets.kind, kind))
-    }
-    if (archiveFilter === "active") filters.push(isNull(mediaAssets.archivedAt))
-    if (archiveFilter === "archived") filters.push(isNotNull(mediaAssets.archivedAt))
-
-    const rows = await db
-      .select({
-        asset: mediaAssets,
-        usageCount: sql<number>`(select count(*)::int from media_usages where media_usages.asset_id = ${mediaAssets.id})`,
-      })
-      .from(mediaAssets)
-      .where(filters.length ? and(...filters) : undefined)
-      .orderBy(desc(mediaAssets.createdAt))
-      .limit(100)
-
-    const assets = rows
-      .map(({ asset, usageCount }) => {
-        const life = mediaLifecycle({
-          archivedAt: asset.archivedAt,
-          usageCount: Number(usageCount) || 0,
-          untrackedUrlRefs: 0,
-        })
-        return { ...asset, ...life }
-      })
-      .filter((asset) => {
-        if (usageFilter === "used") return asset.usageCount > 0
-        if (usageFilter === "unused") return asset.usageCount === 0
-        if (usageFilter === "purgeable") return asset.canPurge
-        return true
-      })
-
-    const statsRows = await db.select().from(mediaAssets)
-    const stats = {
-      totalAssets: statsRows.length,
-      totalBytes: statsRows.reduce((sum, row) => sum + (row.sizeBytes ?? 0), 0),
-      unusedAssetCount: assets.filter((a) => a.usageCount === 0).length,
-      missingAltCount: statsRows.filter((row) => row.kind === "image" && !row.altText).length,
-    }
-
-    return jsonOk({ assets, stats })
+    const [result, canManage] = await Promise.all([
+      listMedia(mediaQuery(request.nextUrl.searchParams)),
+      checkCapability(auth, "admin"),
+    ])
+    return jsonOk({ ...result, canManage })
   } catch (error) {
     return errorResponse(error)
   }
@@ -172,28 +131,23 @@ export async function PATCH(request: NextRequest) {
   try {
     const userId = await requireAdmin()
     if (userId instanceof Response) return userId
-    const body = await request.json()
-    const parsed = patchSchema.parse(body)
-
-    await db
-      .update(mediaAssets)
-      .set({
-        title: parsed.title,
-        altText: parsed.altText,
-        description: parsed.description,
-        sourceCredit: parsed.sourceCredit,
-        tags: parsed.tags,
-        archivedAt: parsed.archived === true ? new Date() : parsed.archived === false ? null : undefined,
-        updatedAt: new Date(),
-      })
-      .where(eq(mediaAssets.id, parsed.id))
-
-    await writeAuditLog({
-      actorUserId: userId,
-      action: "update",
-      entityType: "media_asset",
-      entityId: parsed.id,
-      ...auditClientMeta(request),
+    const parsed = await parseJson(request, patchSchema)
+    if (parsed instanceof Response) return parsed
+    const { id, archived, ...updates } = parsed
+    await db.transaction(async tx => {
+      const [asset] = await tx.select({ id: mediaAssets.id }).from(mediaAssets).where(eq(mediaAssets.id, id)).limit(1).for("update")
+      if (!asset) throw new HttpError(404, "Asset not found")
+      if (archived && (await tx.select({ id: mediaUsages.id }).from(mediaUsages).where(eq(mediaUsages.assetId, id)).limit(1)).length) {
+        throw new HttpError(409, "Remove active uses before archiving this file.")
+      }
+      await tx.update(mediaAssets).set({
+        ...updates, archivedAt: archived === true ? new Date() : archived === false ? null : undefined, updatedAt: new Date(),
+      }).where(eq(mediaAssets.id, id))
+      await writeAuditLog({
+        actorUserId: userId, action: "update", entityType: "media_asset", entityId: id,
+        metadata: { operation: archived === true ? "archive" : archived === false ? "restore" : "edit" },
+        ...auditClientMeta(request),
+      }, tx)
     })
     return jsonOk({ success: true })
   } catch (error) {

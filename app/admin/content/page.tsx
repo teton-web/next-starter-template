@@ -1,6 +1,7 @@
 "use client"
 
-import useSWR from "swr"
+import { contentQuery, type PageSlice } from "@/lib/admin/list-query"
+import { ListFeedback, ListFilter, PageControls, useListLocation, usePagedList } from "@/components/admin/list-controls"
 import { useRef, useState } from "react"
 import Link from "next/link"
 import { formFailure, requestJson } from "@/lib/api/client"
@@ -26,9 +27,10 @@ export default function AdminContentPage() {
   const [failure, setFailure] = useState("")
   const [pending, setPending] = useState(false)
   const titleInput = useRef<HTMLInputElement>(null)
-  const { data, error, mutate } = useSWR<{entries: Entry[]}>("/api/admin/cms", requestJson)
+  const { params, query, update } = useListLocation()
+  const filters = contentQuery(params)
+  const { data, ready, failure: listError, mutate } = usePagedList<PageSlice & { entries: Entry[] }>("/api/admin/cms", query, "entries")
   const entries: Entry[] = Array.isArray(data?.entries) ? data.entries : []
-  const listError = !!error
 
   async function createEntry(event: React.FormEvent) {
     event.preventDefault()
@@ -41,6 +43,7 @@ export default function AdminContentPage() {
         body: JSON.stringify({ title, entryType }),
       })
       setTitle("")
+      if (query) update()
       await mutate()
     } catch (err) {
       setFailure(formFailure(err).message)
@@ -68,13 +71,25 @@ export default function AdminContentPage() {
         <Button type="submit" disabled={pending}>{pending ? "Creating…" : "Create draft"}</Button>
         {failure && <p role="alert" id="create-error" className="w-full">{failure}</p>}
       </form>
-      {listError && <p role="alert">Unable to refresh content. <Button onClick={() => void mutate()}>Retry</Button></p>}
-      {!data ? (
-        listError ? null : <p role="status" className="text-sm text-muted-foreground">Loading…</p>
-      ) : entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No content yet. Create a draft with the form above.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="grid min-w-0 flex-1 gap-1 text-sm">Search content
+          <Input type="search" className="min-w-36" maxLength={120} value={params.get("q") || ""}
+            onChange={event => update({ q: event.target.value }, true)} />
+        </label>
+        <ListFilter label="Type" value={filters.type} choices={{ all: "All", page: "Pages", article: "Articles" }}
+          update={type => update({ type })} />
+        <ListFilter label="State" value={filters.status} choices={{ all: "All", draft: "Draft", in_review: "In review",
+          published: "Published", scheduled: "Scheduled", live: "Live" }} update={status => update({ status })} />
+        <ListFilter label="Sort" value={filters.sort} choices={{ recent: "Recent", oldest: "Oldest", title: "Title" }}
+          update={sort => update({ sort })} />
+        <Button variant="outline" onClick={() => update()}>Reset filters</Button>
+      </div>
+      <ListFeedback failure={listError} ready={ready} retry={() => void mutate()} hasData={!!data} />
+      {data && <PageControls page={data} disabled={!ready} onPage={offset => update({ offset })} />}
+      {ready && entries.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground">{query ? "No matching content." : "No content yet. Create a draft with the form above."}</p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul inert={!ready} aria-busy={!ready && !listError} className="divide-y rounded-lg border">
           {entries.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 [overflow-wrap:anywhere]">
               <div>

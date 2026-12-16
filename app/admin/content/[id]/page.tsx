@@ -13,7 +13,8 @@ import { useUnsavedChanges } from "@/components/admin/use-unsaved-changes"
 import { formFailure, requestJson, type RequestFailure } from "@/lib/api/client"
 import { cmsPreviewPath } from "@/lib/cms/preview-pure"
 import { routeForEntry } from "@/lib/cms/slugs"
-import { unionHeroMediaOption, type HeroMediaOption } from "@/lib/cms/hero-media-pure"
+import { HeroPicker } from "@/components/admin/hero-picker"
+import type { HeroMediaOption } from "@/lib/cms/hero-media-pure"
 import { dailyPublishWindow, localTimeChoices, utcToDatetimeLocalValue } from "@/lib/cms/scheduled-publish-pure"
 
 type Entry = {
@@ -50,7 +51,7 @@ function Editor({ id }: { id: string }) {
   const router = useRouter()
   const endpoint = `/api/admin/cms/${id}`
   const { data, error, mutate } = useSWR<EditorData>(endpoint, requestJson)
-  const { data: mediaData, error: mediaError, mutate: retryMedia } = useSWR<{ assets: HeroMediaOption[] }>("/api/admin/media?q=&kind=image", requestJson)
+  const [selectedHero, setSelectedHero] = useState<HeroMediaOption | null>(null)
   const [draft, setDraft] = useState<Entry | null>(null)
   const [schedule, setSchedule] = useState<{ local: string; instant: string } | null>(null)
   const [redirect, setRedirect] = useState<boolean | null>(null)
@@ -58,8 +59,6 @@ function Editor({ id }: { id: string }) {
   const [message, setMessage] = useState("")
   const [failure, setFailure] = useState<RequestFailure | null>(null)
   const entry = draft ?? data?.entry
-  const listedAssets = Array.isArray(mediaData?.assets) ? mediaData.assets : []
-  const mediaAssets = unionHeroMediaOption(listedAssets, entry?.heroMediaId, data?.heroMedia)
   const dirty = !!draft || !!schedule || redirect !== null
   useUnsavedChanges(dirty)
   const previous = data?.publication
@@ -163,16 +162,8 @@ function Editor({ id }: { id: string }) {
           <Label htmlFor="cms-excerpt">Excerpt</Label>
           <Input id="cms-excerpt" maxLength={500} value={entry.excerpt ?? ""} onChange={(e) => change({ excerpt: e.target.value })} />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="cms-hero">Hero</Label>
-          <select id="cms-hero" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-            value={entry.heroMediaId ?? ""} onChange={(e) => change({ heroMediaId: e.target.value || null })}>
-            <option value="">No hero</option>
-            {mediaAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.filename}</option>)}
-          </select>
-          {mediaError ? <p role="alert">Images unavailable. <Button onClick={() => void retryMedia()}>Retry</Button></p> :
-            mediaData && !mediaAssets.length ? <p>Upload an image in Media first.</p> : null}
-        </div>
+        <HeroPicker value={entry.heroMediaId} known={selectedHero?.id === entry.heroMediaId ? selectedHero : data.heroMedia}
+          onSelect={value => { setSelectedHero(value); change({ heroMediaId: value?.id ?? null }) }} />
         <div className="space-y-2">
           <Label htmlFor="cms-body">Body</Label>
           <Textarea id="cms-body" rows={12} value={entry.body} onChange={(e) => change({ body: e.target.value })} />

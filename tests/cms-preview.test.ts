@@ -170,30 +170,29 @@ describe("unpublished CMS preview (source)", () => {
 
   test("edit page pins the saved hero even when the library list omitted it", () => {
     const edit = read("app/admin/content/[id]/page.tsx")
-    expect(edit).toContain("unionHeroMediaOption")
-    expect(edit).toContain("listedAssets")
+    expect(edit).toContain("HeroPicker")
+    expect(read("components/admin/hero-picker.tsx")).toContain("unionHeroMediaOption")
     expect(read("app/api/admin/cms/[id]/route.ts")).toContain("heroMedia")
     expect(read("app/api/admin/cms/[id]/route.ts")).toContain("mediaAssets.filename")
   })
 
   test("admin content list distinguishes loading, error, and empty", () => {
     const list = read("app/admin/content/page.tsx")
-    expect(list).toContain("!data")
+    expect(list).toContain("ListFeedback")
     expect(list).toContain("listError")
-    expect(list).toContain("Unable to refresh content.")
-    expect(list).toContain("Loading…")
+    expect(read("components/admin/list-controls.tsx")).toContain('role="alert"')
+    expect(read("components/admin/list-controls.tsx")).toContain("Loading…")
     expect(list).toContain("No content yet. Create a draft with the form above.")
     expect(list).toContain("Array.isArray(data?.entries)")
   })
 
   test("hero picker fetches images only and does not treat a missing assets array as empty", () => {
-    const edit = read("app/admin/content/[id]/page.tsx")
-    expect(edit).toContain("/api/admin/media?q=&kind=image")
-    expect(edit).not.toContain('useSWR("/api/admin/media?q=",')
+    const edit = read("components/admin/hero-picker.tsx")
+    expect(edit).toContain('params.set("kind", "image")')
     expect(edit).toContain("unionHeroMediaOption")
-    expect(edit).toContain("Array.isArray(mediaData?.assets)")
+    expect(edit).toContain("ready && !data?.assets.length")
     expect(edit).toContain("Upload an image in Media first.")
-    expect(read("app/api/admin/media/route.ts")).toContain('kind === "image"')
+    expect(read("lib/media/library.ts")).toContain("eq(asset.kind, filter.kind)")
   })
 })
 

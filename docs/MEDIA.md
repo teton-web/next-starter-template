@@ -17,3 +17,11 @@ Use a dedicated public Vercel Blob store per deployment environment. Production 
 4. For missing or incorrectly removed files, restore from a verified backup using the provider’s recovery process. Recheck the original and thumbnail URLs and any pages using them. Never point a preview at a production store during recovery.
 
 `bun run test` uses a fake Blob SDK. `bun run e2e` verifies on-disk objects and a disposable PostgreSQL database, including a failed insert, failed crop audit, retry, shared thumbnail, derivative and dry run.
+
+## Library and reviewed actions
+
+Search filenames, titles or image descriptions. Visibility, type, usage and missing-alt filters apply before paging. The counts describe the full filtered set. A CMS hero may have separate working and live uses. The hero chooser lists active images only. An image selected on a different page stays visible. Refreshing or failed results cannot be selected. Reload a failed search with Retry.
+
+An administrator can select up to 50 files across pages, choose an action and review the exact selection. The server rechecks the current role, filters, usage and reviewed versions before applying. Files that have changed or fall outside the filters remain untouched. Review the per-file reasons and retry only the remaining selection. Archive skips in-use assets. To reverse it, switch to Archived, select the files and review Restore. No action sends notifications.
+
+The CSV inventory contains IDs, types, sizes, dimensions, presence of alt text, usage, visibility and creation dates. Adding filenames requires explicit inclusion before review. Names can contain sensitive text, so handle the downloaded inventory privately. The server quotes cells and prefixes spreadsheet formula markers. No storage URL, key, free-form caption, uploader, email or message enters the CSV. A review and a confirmed operation both use the bounded media batch endpoint. The audit history records counts and outcome only.

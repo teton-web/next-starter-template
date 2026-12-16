@@ -137,7 +137,10 @@ async function main() {
       if (selection && profile !== selection) continue
       const settings = { ...env, ...overrides, E2E_PROFILE: profile }
       step("Build for disposable " + profile + " checks", "bun", ["run", "build"], settings, copy.root)
-      step("Run Playwright " + profile, "bunx", ["--no-install", "playwright", "test"], settings, copy.root)
+      const spec = process.env.E2E_SPEC
+      if (spec && !/^[a-z-]+$/.test(spec)) throw new Error("Supply one spec name without its extension.")
+      step("Run Playwright " + profile, "bunx", ["--no-install", "playwright", "test",
+        ...(spec ? ["e2e/" + spec + ".spec.ts"] : [])], settings, copy.root)
     }
   } finally {
     if (client) await client.end().catch(() => {})
