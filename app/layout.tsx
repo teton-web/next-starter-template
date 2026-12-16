@@ -1,6 +1,7 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { GeistSans as geistSans } from "geist/font/sans"
+import { GeistMono as geistMono } from "geist/font/mono"
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Providers } from "@/components/providers"
@@ -8,18 +9,6 @@ import { organizationJsonLd, websiteJsonLd, indexingMetadata, buildPageOpenGraph
 import { stringifyForInlineScriptJson } from "@/lib/script-json"
 import { getCanonicalSiteUrl, siteName as resolveSiteName } from "@/lib/site-visibility"
 import "./globals.css"
-
-const geistSans = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist-sans",
-  display: "swap",
-})
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-})
 
 const siteName = resolveSiteName()
 const siteUrl = getCanonicalSiteUrl()

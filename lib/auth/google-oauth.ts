@@ -126,7 +126,7 @@ function normalizedSessionPaths(input: {
 
 /**
  * Better Auth `session.create` path detector. True for a Google session.
- * Better Auth 1.7.2 ALS `context.path` is the route template `/callback/:id`
+ * Better Auth ALS `context.path` is the route template `/callback/:id`
  * with `params.id` as the provider (`dispatch.mjs` sets `path: endpoint.path`).
  * Also accepts a filled `/callback/google` pathname and `/sign-in/social` +
  * `body.provider === "google"` (idToken). Credential/magic-link/reset must

@@ -13,9 +13,9 @@ const DOCUMENT_SECURITY_HEADERS = [
     value: [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com https://*.vercel-scripts.com https://vercel.live",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.vercel.com https://*.vercel-scripts.com https://*.vercel-storage.com https://*.public.blob.vercel-storage.com",
-      "font-src 'self' data: https://fonts.gstatic.com",
+      "font-src 'self' data:",
       "connect-src 'self' https://*.vercel-scripts.com https://vitals.vercel-insights.com https://vercel.live wss://*.vercel.live",
       "media-src 'self' blob: https://*.vercel-storage.com https://*.public.blob.vercel-storage.com",
       "frame-src 'self' https://vercel.live",
