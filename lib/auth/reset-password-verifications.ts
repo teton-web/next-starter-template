@@ -1,4 +1,4 @@
-import { and, eq, like } from "drizzle-orm"
+import { and, eq, like, or, sql } from "drizzle-orm"
 import { verifications } from "@/lib/db/schema"
 
 export const RESET_PASSWORD_IDENTIFIER_LIKE = "reset-password:%"
@@ -17,6 +17,11 @@ export async function deleteResetPasswordVerificationsForUser(
     }
   },
   userId: string,
+  email?: string,
 ) {
-  await tx.delete(verifications).where(resetPasswordVerificationsForUser(userId))
+  const recovery = resetPasswordVerificationsForUser(userId)
+  // Only the magic-link namespace uses this JSON value shape.
+  const magic = email ? sql`case when ${verifications.identifier} like 'magic-link:%'
+    then lower(${verifications.value}::jsonb ->> 'email') = ${email.toLowerCase()} else false end` : undefined
+  await tx.delete(verifications).where(magic ? or(recovery, magic) : recovery)
 }

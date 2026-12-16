@@ -9,7 +9,7 @@ import { deliver } from "@/lib/mail/delivery"
 import { WELCOME_TOKEN_TTL_MS } from "@/lib/auth/admin-users-pure"
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
-import { resetPasswordTokenFromCtx } from "@/lib/auth/reset-password-token-pure"
+import { deleteResetPasswordVerificationsForUser } from "@/lib/auth/reset-password-verifications"
 import { publicResetPasswordUrl } from "@/lib/auth/reset-password-url-pure"
 import {
   renderResetPasswordEmail,
@@ -117,6 +117,8 @@ export const auth = betterAuth({
   appName: process.env.NEXT_PUBLIC_SITE_NAME || "Next Starter",
   secret: process.env.AUTH_SECRET,
   baseURL: process.env.AUTH_URL || process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL,
+  // Password writes go through our transactional route handlers.
+  disabledPaths: ["/reset-password", "/change-password", "/set-password"],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: authSchema,
@@ -139,15 +141,6 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url, token }) => {
       await sendResetPasswordEmail({ user, url, token })
-    },
-    onPasswordReset: async ({ user }) => {
-      await db
-        .update(schema.users)
-        .set({
-          mustChangePassword: false,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(schema.users.id, user.id), isNull(schema.users.deletedAt)))
     },
     password: {
       hash: (password) => bcrypt.hash(password, 10),
@@ -203,23 +196,6 @@ export const auth = betterAuth({
           throw invalidEmailOrPassword()
         }
       }
-
-      if (ctx.path === "/reset-password") {
-        const token = resetPasswordTokenFromCtx({ body: ctx.body, query: ctx.query })
-        if (!token) return
-        const rows = await db
-          .select({ value: schema.verifications.value })
-          .from(schema.verifications)
-          .where(eq(schema.verifications.identifier, `reset-password:${token}`))
-          .limit(1)
-        const userId = rows[0]?.value
-        if (userId && await isAccountBlocked(userId)) {
-          throw new APIError("BAD_REQUEST", {
-            message: "Invalid token",
-            code: "INVALID_TOKEN",
-          })
-        }
-      }
     }),
   },
   databaseHooks: {
@@ -267,13 +243,13 @@ export const auth = betterAuth({
             }
           }
           if (shouldClearMustChangePasswordOnSession({ path, bodyProvider, paramsId, requestPath })) {
-            await db
-              .update(schema.users)
-              .set({
-                mustChangePassword: false,
-                updatedAt: new Date(),
-              })
-              .where(and(eq(schema.users.id, session.userId), isNull(schema.users.deletedAt)))
+            await db.transaction(async (tx) => {
+              const [completed] = await tx.update(schema.users)
+                .set({ mustChangePassword: false, updatedAt: new Date() })
+                .where(and(eq(schema.users.id, session.userId), isNull(schema.users.deletedAt), eq(schema.users.mustChangePassword, true)))
+                .returning({ email: schema.users.email })
+              if (completed) await deleteResetPasswordVerificationsForUser(tx, session.userId, completed.email)
+            })
           }
         },
       },

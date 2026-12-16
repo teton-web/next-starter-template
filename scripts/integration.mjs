@@ -99,6 +99,7 @@ async function main() {
     await client.end()
     client = undefined
     step("Mail lifecycle with fake transport", "bun", ["integration/mail.ts"], env, copy.root)
+    step("Account lifecycle and rollback", "bun", ["integration/accounts.ts"], env, copy.root)
     const suites = {
       core: {},
       preview: {

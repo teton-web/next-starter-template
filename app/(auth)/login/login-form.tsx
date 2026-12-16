@@ -142,6 +142,7 @@ export function LoginForm({
           </label>
           <Input
             id="email"
+            autoComplete="email"
             type="email"
             placeholder="admin@example.com"
             value={email}
@@ -159,6 +160,7 @@ export function LoginForm({
           </label>
           <Input
             id="password"
+            autoComplete="current-password"
             type="password"
             value={password}
             onChange={(e) => {
@@ -173,6 +175,9 @@ export function LoginForm({
           <div role="alert" className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-md">
             {error}
           </div>
+        )}
+        {searchParams.get("passwordChanged") === "1" && (
+          <p role="status" className="text-sm">Password updated. Sign in with your new password to continue.</p>
         )}
         {magicLinkSent && (
           <div role="status" className="text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950 p-3 rounded-md">

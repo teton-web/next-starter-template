@@ -3,14 +3,13 @@
 import type React from "react"
 
 import { Suspense, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { changePassword, useSession } from "@/lib/auth-client"
 import { postPasswordChangeUrl } from "@/lib/auth/callback-url-pure"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 function AdminAccountForm() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const { data: session } = useSession()
   const mustChangePassword = session?.user?.mustChangePassword === true
@@ -34,8 +33,8 @@ function AdminAccountForm() {
         setSuccess("Password changed successfully")
         setCurrentPassword("")
         setNewPassword("")
-        router.push(postPasswordChangeUrl(searchParams.get("callbackUrl")))
-        router.refresh()
+        const destination = postPasswordChangeUrl(searchParams.get("callbackUrl"))
+        window.location.replace(`/login?passwordChanged=1&callbackUrl=${encodeURIComponent(destination)}`)
       }
     } catch {
       setError("An error occurred while changing password")
@@ -48,7 +47,7 @@ function AdminAccountForm() {
     <div className="container mx-auto space-y-6 px-4 py-8">
       <div>
         <h1 className="text-2xl font-bold">Account</h1>
-        <p className="text-sm text-muted-foreground">Update the password for {session?.user?.email}</p>
+        <p className="text-sm text-muted-foreground">Changing your password signs you out on all devices. Sign in again with your new password.</p>
       </div>
 
       {mustChangePassword ? (
@@ -64,6 +63,7 @@ function AdminAccountForm() {
           </label>
           <Input
             id="currentPassword"
+            autoComplete="current-password"
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -77,6 +77,7 @@ function AdminAccountForm() {
           </label>
           <Input
             id="newPassword"
+            autoComplete="new-password"
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}

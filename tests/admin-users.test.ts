@@ -2,7 +2,7 @@ process.env.DATABASE_URL ??= "postgresql://ci:ci@localhost:5432/ci"
 process.env.AUTH_SECRET ??= "ci-placeholder-secret-minimum-32-characters"
 
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
-import { dbInsert, mockedDb, resetSharedDbExecute, resetSharedDbInsert, setDbTransaction } from "./helpers/mock-db"
+import { mockedDb, resetSharedDbExecute, resetSharedDbInsert, setDbTransaction } from "./helpers/mock-db"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { hasCapability } from "@/lib/auth/capabilities-pure"
@@ -15,8 +15,6 @@ import {
   isAdminUser,
   LAST_ADMIN_ERROR,
   lastAdminCapabilityChangeBlocked,
-  restoreCompensateCredentialAction,
-  restoreCompensateUserFields,
   WELCOME_EMAIL_ERROR,
   wouldRemoveLastAdmin,
 } from "@/lib/auth/admin-users-pure"
@@ -103,88 +101,14 @@ describe("invite existing decision", () => {
   })
 })
 
-describe("restore invite mail-failure compensate", () => {
-  const base = {
-    name: "Prior Name",
-    capabilities: ["moderate"],
-    emailVerified: false,
-    mustChangePassword: false,
-  }
-
-  test("restores the prior credential hash when one already existed", () => {
-    expect(
-      restoreCompensateCredentialAction({
-        ...base,
-        credentialId: "acct-1",
-        priorPasswordHash: "$2a$10$priorhash",
-        credentialWasInserted: false,
-      }),
-    ).toEqual({
-      type: "restore_hash",
-      id: "acct-1",
-      password: "$2a$10$priorhash",
-    })
-  })
-
-  test("restores a null prior password hash", () => {
-    expect(
-      restoreCompensateCredentialAction({
-        ...base,
-        credentialId: "acct-1",
-        priorPasswordHash: null,
-        credentialWasInserted: false,
-      }),
-    ).toEqual({ type: "restore_hash", id: "acct-1", password: null })
-  })
-
-  test("deletes a credential inserted by this restore", () => {
-    expect(
-      restoreCompensateCredentialAction({
-        ...base,
-        credentialId: "acct-new",
-        priorPasswordHash: null,
-        credentialWasInserted: true,
-      }),
-    ).toEqual({ type: "delete_inserted", id: "acct-new" })
-  })
-
-  test("is a no-op when there is no credential id", () => {
-    expect(
-      restoreCompensateCredentialAction({
-        ...base,
-        credentialId: null,
-        priorPasswordHash: null,
-        credentialWasInserted: false,
-      }),
-    ).toEqual({ type: "none" })
-  })
-
-  test("restores prior profile fields and re-sets deletedAt", () => {
-    const now = new Date("2026-08-28T12:00:00.000Z")
-    expect(
-      restoreCompensateUserFields(
-        {
-          ...base,
-          credentialId: "acct-1",
-          priorPasswordHash: "$2a$10$priorhash",
-          credentialWasInserted: false,
-        },
-        now,
-      ),
-    ).toEqual({
-      name: "Prior Name",
-      capabilities: ["moderate"],
-      emailVerified: false,
-      mustChangePassword: false,
-      deletedAt: now,
-      updatedAt: now,
-    })
-  })
-
-  test("users POST compensate uses restore helpers", () => {
-    const route = readFileSync(join(root, "app/api/admin/users/route.ts"), "utf8")
-    expect(route).toContain("restoreCompensateUserFields")
-    expect(route).toContain("restoreCompensateCredentialAction")
+describe("replacing a setup link", () => {
+  test("targets only the requested active account with pending setup", () => {
+    const pending = { id: "u1", deletedAt: null, mustChangePassword: true }
+    expect(inviteExistingDecision(pending, "u1")).toBe("replace")
+    expect(inviteExistingDecision(pending, "u2")).toBe("reject_live")
+    expect(inviteExistingDecision({ ...pending, mustChangePassword: false }, "u1")).toBe("reject_live")
+    expect(inviteExistingDecision({ ...pending, deletedAt: new Date() }, "u1")).toBe("reject_live")
+    expect(inviteExistingDecision(null, "u1")).toBe("reject_live")
   })
 })
 
@@ -266,8 +190,9 @@ describe("invite copy and public register", () => {
     expect(route).toContain("GENERIC_INVITE_ERROR")
     expect(route).toContain("jsonOk(")
     expect(route).toContain("201")
-    expect(route).toContain("emailSent")
-    expect(route).toContain("setPasswordUrl")
+    const invitation = readFileSync(join(root, "lib/auth/invitation.ts"), "utf8")
+    expect(invitation).toContain("emailSent")
+    expect(invitation).toContain("setPasswordUrl")
     expect(route).toContain("isResendConfigured")
     const page = readFileSync(join(root, "app/admin/users/page.tsx"), "utf8")
     expect(page).toContain("setPasswordUrl")
@@ -324,7 +249,7 @@ function createTx() {
       if (ops.at(-1)?.op === "delete") deleteConditions.push(condition)
       return tx
     }),
-    limit: mock(async () => (selects <= 1 ? existingRows : credentialRows)),
+    limit: mock(() => selects <= 1 ? { for: async () => existingRows } : Promise.resolve(credentialRows)),
     insert: mock((table?: unknown) => {
       ops.push({ op: "insert", table })
       return tx
@@ -500,7 +425,7 @@ describe("POST /api/admin/users", () => {
     }
     expect(sent.user.email).toBe("invitee@example.com")
     expect(sent.url).toContain("https://example.com/reset-password?token=")
-    expect(dbInsert).toHaveBeenCalled()
+    expect(transactions[0]?.insertValues).toContainEqual(expect.objectContaining({ action: "invite" }))
   })
 
   test("live duplicate email is a generic 400", async () => {

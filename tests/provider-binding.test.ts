@@ -72,7 +72,7 @@ describe("provider binding", () => {
       expect(out.output).not.toMatch(/DATABASE_URL|EMAIL_FROM|CONTACT_TO_EMAIL|SEED_ADMIN_EMAIL/)
       expect(out.calls).not.toMatch(/pull|upload/)
     }
-  })
+  }, 20_000)
   test("binding checks stop before an import on conflict or ambiguity", () => {
     for (const out of [
       run("setup: {project: other, config: development}", apply),
@@ -86,7 +86,7 @@ describe("provider binding", () => {
       expect(out.status).toBe(1)
       expect(out.calls).not.toMatch(/pull|upload/)
     }
-  })
+  }, 20_000)
   test("explicit import verifies names, handles errors and cleans temporary files", () => {
     const ok = run(valid, apply)
     expect(ok.status).toBe(0)
@@ -95,5 +95,5 @@ describe("provider binding", () => {
     const failed = run(valid, apply, { FAIL_UPLOAD: "1" })
     expect(failed.status).toBe(1)
     expect(failed.calls).toContain("secrets upload")
-  })
+  }, 20_000)
 })

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./sign-in"
 import { fixtureConnection } from "../integration/fixture"
 
 test("contact handles field errors, offline retries, duplicate clicks and disabled mail", async ({ page, request }) => {
@@ -40,10 +41,7 @@ test("contact handles field errors, offline retries, duplicate clicks and disabl
     expect((await db.query("select id from contact_inquiries where email=$1", [email])).rowCount).toBe(1)
     await expect.poll(async () => (await db.query("select state from mail_deliveries where id=$1", ["contact:" + ids[0]])).rows[0]?.state).toBe("disabled")
     expect((await request.post("/api/admin/mail/retry", { data: { id: ids[0], kind: "contact" } })).status()).toBe(401)
-    await page.goto("/login?callbackUrl=/admin/contact")
-    await page.getByLabel("Email").fill(process.env.SEED_ADMIN_EMAIL!)
-    await page.getByLabel("Password").fill(process.env.SEED_ADMIN_PASSWORD!)
-    await page.getByRole("button", { name: "Sign In" }).click()
+    await signIn(page, "/admin/contact")
     await expect(page.getByText(/Complete text\./)).toBeVisible()
     await page.getByRole("button", { name: "Retry notification" }).click()
     await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText("Configure mail")

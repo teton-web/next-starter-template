@@ -70,7 +70,7 @@ export async function PATCH(
         ) {
           throw new HttpError(400, LAST_ADMIN_ERROR)
         }
-        await deleteResetPasswordVerificationsForUser(tx, id)
+        await deleteResetPasswordVerificationsForUser(tx, id, target.email)
         await tx.delete(sessions).where(eq(sessions.userId, id))
         await tx
           .update(users)

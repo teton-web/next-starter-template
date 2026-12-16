@@ -29,8 +29,8 @@ describe("Better Auth cutover", () => {
 
     const emailAndPassword = auth.match(/emailAndPassword:\s*\{[\s\S]*?\n  \},/)
     expect(emailAndPassword?.[0]).toContain("disableSignUp: true")
-    expect(emailAndPassword?.[0]).toContain("onPasswordReset")
-    expect(emailAndPassword?.[0]).toContain("mustChangePassword: false")
+    expect(auth).toContain('disabledPaths: ["/reset-password", "/change-password", "/set-password"]')
+    expect(read("lib/auth/password-lifecycle.ts")).toContain("mustChangePassword: false")
 
     const magicLink = auth.match(/magicLink\(\{[\s\S]*?\}\)/)
     expect(magicLink?.[0]).toContain("disableSignUp: true")

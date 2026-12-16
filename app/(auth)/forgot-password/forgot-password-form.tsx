@@ -33,8 +33,7 @@ export function ForgotPasswordForm({ recoveryEnabled }: { recoveryEnabled: boole
       } else {
         setSuccess(true)
       }
-    } catch (err) {
-      console.error("Forgot password error:", err)
+    } catch {
       setError("An error occurred. Please try again.")
     } finally {
       setLoading(false)

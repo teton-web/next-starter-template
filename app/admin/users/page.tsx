@@ -14,6 +14,8 @@ type AdminUser = {
   email: string
   name: string
   capabilities: Capability[]
+  disabled: boolean
+  pendingSetup: boolean
   createdAt: string | Date
 }
 
@@ -30,7 +32,7 @@ export default function AdminUsersPage() {
   const { data, mutate } = useSWR("/api/admin/users", fetcher)
   const users: AdminUser[] = data?.users ?? []
   const forbidden = Boolean(data?.error) && !data?.users
-  const adminCount = users.filter((user) => user.capabilities.includes("admin")).length
+  const adminCount = users.filter((user) => !user.disabled && user.capabilities.includes("admin")).length
 
   const [email, setEmail] = useState("")
   const [name, setName] = useState("")
@@ -39,8 +41,10 @@ export default function AdminUsersPage() {
   const [setPasswordUrl, setSetPasswordUrl] = useState("")
   const [pending, setPending] = useState(false)
 
-  async function inviteUser(event: React.FormEvent) {
+  async function inviteUser(event: React.FormEvent, replacePendingId?: string) {
     event.preventDefault()
+    if (pending) return
+    const prior = users.find((user) => user.id === replacePendingId)
     setError("")
     setSetPasswordUrl("")
     setPending(true)
@@ -48,7 +52,11 @@ export default function AdminUsersPage() {
       const response = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, name, capabilities: inviteCaps }),
+        body: JSON.stringify(
+          prior
+            ? { email: prior.email, name: prior.name, capabilities: prior.capabilities, replacePendingId }
+            : { email, name, capabilities: inviteCaps },
+        ),
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) {
@@ -62,6 +70,8 @@ export default function AdminUsersPage() {
       setName("")
       setInviteCaps(["moderate"])
       await mutate()
+    } catch {
+      setError("Could not confirm the invitation. Refresh before trying again.")
     } finally {
       setPending(false)
     }
@@ -171,7 +181,7 @@ export default function AdminUsersPage() {
           <li className="px-4 py-3 text-sm text-muted-foreground">No users yet.</li>
         ) : (
           users.map((user) => {
-            const isLastAdmin = user.capabilities.includes("admin") && adminCount <= 1
+            const isLastAdmin = !user.disabled && user.capabilities.includes("admin") && adminCount <= 1
             return (
               <li key={user.id} className="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
                 <div>
@@ -179,44 +189,78 @@ export default function AdminUsersPage() {
                   <p className="text-xs text-muted-foreground">
                     {user.email} · {formatDashboardDate(user.createdAt)}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-3 text-sm">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={user.capabilities.includes("admin")}
-                        disabled={isLastAdmin}
-                        title={isLastAdmin ? "Cannot remove the last remaining admin." : undefined}
-                        onChange={(e) =>
-                          patchUser(user.id, {
-                            capabilities: toggleCapability(user.capabilities, "admin", e.target.checked),
-                          })
-                        }
-                      />
-                      admin
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={user.capabilities.includes("moderate")}
-                        onChange={(e) =>
-                          patchUser(user.id, {
-                            capabilities: toggleCapability(user.capabilities, "moderate", e.target.checked),
-                          })
-                        }
-                      />
-                      moderate
-                    </label>
-                  </div>
+                  {user.disabled ? (
+                    <p className="text-sm">Disabled</p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={user.capabilities.includes("admin")}
+                          disabled={isLastAdmin}
+                          title={isLastAdmin ? "Cannot remove the last remaining admin." : undefined}
+                          onChange={(e) =>
+                            patchUser(user.id, {
+                              capabilities: toggleCapability(user.capabilities, "admin", e.target.checked),
+                            })
+                          }
+                        />
+                        admin
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={user.capabilities.includes("moderate")}
+                          onChange={(e) =>
+                            patchUser(user.id, {
+                              capabilities: toggleCapability(user.capabilities, "moderate", e.target.checked),
+                            })
+                          }
+                        />
+                        moderate
+                      </label>
+                    </div>
+                  )}
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isLastAdmin}
-                  onClick={() => patchUser(user.id, { deletedAt: true })}
-                >
-                  Disable
-                </Button>
+                {user.disabled ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => {
+                      setEmail(user.email)
+                      setName(user.name)
+                      setInviteCaps(user.capabilities)
+                      setSetPasswordUrl("")
+                      document.getElementById("invite-name")?.focus()
+                    }}
+                  >
+                    Prepare new invitation
+                  </Button>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {user.pendingSetup && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={pending}
+                        onClick={(event) => inviteUser(event, user.id)}
+                      >
+                        Replace setup link
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isLastAdmin}
+                      onClick={() => patchUser(user.id, { deletedAt: true })}
+                    >
+                      Disable
+                    </Button>
+                  </div>
+                )}
               </li>
             )
           })

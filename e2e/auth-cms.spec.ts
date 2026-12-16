@@ -1,19 +1,15 @@
 import { expect, test } from "@playwright/test"
 
+import { signIn } from "./sign-in"
+
 const email = process.env.SEED_ADMIN_EMAIL!
-const password = process.env.SEED_ADMIN_PASSWORD!
 
 test("seed admin login then CMS publish is public", async ({ page, request }) => {
   const stamp = Date.now()
   const title = `e2e-smoke-${stamp}`
   const routePath = `/${title}`
 
-  await page.goto("/login?callbackUrl=/admin/content")
-  await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Password").fill(password)
-  await page.getByRole("button", { name: "Sign In" }).click()
-
-  await expect(page, "login must succeed").not.toHaveURL(/\/login/)
+  await signIn(page, "/admin/content")
   if (/\/admin\/account/.test(page.url())) {
     throw new Error(
       "Seed admin still has mustChangePassword=true. Re-seed with SEED_ADMIN_MUST_CHANGE_PASSWORD=false.",

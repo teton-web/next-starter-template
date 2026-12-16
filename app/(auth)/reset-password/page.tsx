@@ -5,6 +5,7 @@ import type React from "react"
 import { useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
+import { safeCallbackUrl } from "@/lib/auth/callback-url-pure"
 import { resetPassword } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -49,11 +50,11 @@ function ResetPasswordForm() {
       } else {
         setSuccess(true)
         setTimeout(() => {
-          router.push("/login")
+          const destination = safeCallbackUrl(searchParams.get("callbackUrl"))
+          router.replace(`/login?passwordChanged=1&callbackUrl=${encodeURIComponent(destination)}`)
         }, 2000)
       }
-    } catch (err) {
-      console.error("Reset password error:", err)
+    } catch {
       setError("An error occurred. Please try again.")
     } finally {
       setLoading(false)
@@ -72,7 +73,7 @@ function ResetPasswordForm() {
     >
       {success ? (
         <div role="status" className="text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950 p-3 rounded-md">
-          Password reset successfully. Redirecting to login…
+          Password updated. All devices have been signed out. Sign in with your new password.
         </div>
       ) : (
         <form
@@ -87,6 +88,7 @@ function ResetPasswordForm() {
             <Input
               id="password"
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value)
@@ -104,6 +106,7 @@ function ResetPasswordForm() {
             <Input
               id="confirmPassword"
               type="password"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => {
                 setConfirmPassword(e.target.value)

@@ -65,7 +65,7 @@ describe("audit source", () => {
     const auth = read("lib/auth.ts")
     const cms = read("app/api/admin/cms/[id]/route.ts")
     const media = read("app/api/admin/media/route.ts")
-    const users = read("app/api/admin/users/route.ts")
+    const users = read("lib/auth/invitation.ts")
     const usersPatch = read("app/api/admin/users/[id]/route.ts")
 
     expect(page).toContain('checkCapability(session.user.id, "admin")')
