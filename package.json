@@ -23,7 +23,7 @@
     "e2e": "playwright test",
     "audit": "bun audit --audit-level=high",
     "doppler:setup": "doppler setup --project next-starter-template --config development --no-interactive",
-    "doppler:import:vercel": "bash scripts/doppler-import-from-vercel.sh",
+    "doppler:import:vercel": "node scripts/doppler-import-from-vercel.mjs",
     "start": "next start",
     "start:doppler": "doppler run -- next start",
     "db:generate": "doppler run -- bunx drizzle-kit generate",
@@ -34,7 +34,7 @@
     "db:seed": "doppler run -- bun scripts/seed-admin.ts",
     "env:verify": "bun scripts/verify-env-contract.mjs",
     "env:verify:doppler": "doppler run -- bun scripts/verify-env-contract.mjs",
-    "doppler:verify": "bun scripts/verify-doppler-config.mjs",
+    "doppler:verify": "node scripts/verify-doppler-config.mjs",
     "check:public": "node scripts/check-public.mjs",
     "onboard": "node scripts/onboard.mjs"
   },

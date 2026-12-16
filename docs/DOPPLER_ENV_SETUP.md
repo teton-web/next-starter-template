@@ -40,3 +40,18 @@ bun run db:seed
 Do not copy production values into `.env.local`. Keep secrets in Doppler only.
 
 Required names are listed in `.env.example` and checked by `bun run env:verify`.
+
+## Verify before importing
+
+Run `bun run doppler:verify --config development` to check names only. The local Doppler CLI binding must match the package slug and the `development` default in `doppler.yaml`. For a different destination config, supply its name explicitly. Do not run imports under `doppler run`.
+
+For an existing Vercel installation migrating to Doppler, verify the IDs independently in the provider dashboards. Both CLIs must be signed in, and the linked Vercel project must use the package slug. Choose one matching environment at a time. A dry run does not download an environment file or upload anything.
+
+```bash
+bun run doppler:import:vercel --team-id <team-id> --project-id <project-id> --environment preview --dry-run
+bun run doppler:import:vercel --team-id <team-id> --project-id <project-id> --environment preview --apply --keys NEXT_PUBLIC_SITE_NAME,NEXT_PUBLIC_SITE_URL
+```
+
+Review the names before applying. The command skips existing names, reserved keys, keys outside `.env.example`, bootstrap values, branch overrides, integration ownership and non-readable variables. Apply uses a private temporary directory and verifies the imported names. Avoid simultaneous configuration edits. Check the selected config after any failed import. Never redirect raw provider output into Git.
+
+For new projects, configure directly in Doppler. Sync only the appropriate config to each environment. Keep credentials server-only and use sensitive destination settings for hosted secrets. Never copy production credentials to a preview. If an integration cannot enforce that separation, use a separate scoped integration or provision the hosted settings directly from the corresponding approved config. Redeploy after changing build-time variables.
