@@ -35,6 +35,24 @@ Verify `/api/health`, the public home, a known article, sign-in, disabled featur
 
 If the alias points at a stale build, stop promotion and check the Git association, target environment and build logs. For a regression, [restore the previous compatible deployment](https://vercel.com/docs/deployments/rollback-production-deployment), verify the alias again and rerun the same checks. Reverting application code does not restore the database, Blob objects, queued messages or provider settings. Reconcile those separately before reopening writes.
 
+### Read-only smoke checks
+
+From a clean checkout of the approved commit, compare the deployment in the dashboard with the result of `git rev-parse HEAD`. Run these commands against the exact aliases you expect to serve requests. Replace the example hosts, published article path and list of **disabled** public routes. Set `--disabled none` when all three modules are public. The expected host includes a non-default port if present. When the production build and preview come from different source commits, use each deployment's expected SHA separately.
+
+```bash
+bun run smoke --origin https://preview.example.com --host preview.example.com \
+  --environment preview --canonical https://example.com --indexing off --gate on \
+  --article /articles/welcome --disabled /gallery,/waitlist,/pay --commit "$(git rev-parse HEAD)"
+
+bun run smoke --origin https://example.com --host example.com \
+  --environment production --indexing on --gate off \
+  --article /articles/welcome --disabled /gallery,/waitlist,/pay --commit "$(git rev-parse HEAD)"
+```
+
+For production before launch use `--indexing off`. For local builds use `--environment development`, a loopback HTTP origin and an explicit host with port. The default canonical origin is the supplied origin. The script uses anonymous GETs, never follows redirects and never unlocks the gate. With the gate enabled it requires every protected URL to redirect to its own review form destination, checks the form itself and verifies that discovery is off. Rerun without the gate after opening the site to verify the actual article, sign-in and disabled routes. The anonymous check cannot validate an alias behind Vercel Deployment Protection. Verify that deployment through the authorized dashboard and browser and record the limitation.
+
+The health response includes a build environment header and, for a Git build with a full SHA, the first 16 hex characters of its SHA-256 digest. Enable Vercel's [system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) for `VERCEL_ENV` and `VERCEL_GIT_COMMIT_SHA`. The revision check fails if the fingerprint is missing or different. Omit `--commit` only for a local build without a Git source. A match cannot distinguish rebuilds of the same commit. Compare the exact deployment ID, target, configuration and alias as well. Any failed check exits nonzero. Keep the last good release available until these checks pass.
+
 ## Operations
 
 - `GET /api/health` returns only `{"ok":true}` or a 503 with `{"ok":false}`. It checks the database independently of optional providers.

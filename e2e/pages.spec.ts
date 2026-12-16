@@ -1,3 +1,4 @@
+import { smoke } from "./smoke-helper"
 import { expect, test } from "@playwright/test"
 import { fixtureConnection } from "../integration/fixture"
 import { signIn } from "./sign-in"
@@ -17,6 +18,7 @@ test("article and inbox pages advance without dropping older entries or exposing
       insert into waitlist_entries(id,name,email)
         select 'paging-'||n,'Reader '||n,'reader'||n||'@example.com' from generate_series(1,21) n;
     `)
+    smoke("/articles/paging-1", "development")
     for (const path of ["/admin/contact", "/admin/waitlist"]) {
       expect((await request.get(path + "?page=2", { maxRedirects: 0 })).status()).toBe(307)
     }

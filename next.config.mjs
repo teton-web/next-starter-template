@@ -1,4 +1,17 @@
-/** @type {import('next').NextConfig} */
+import { createHash } from "node:crypto"
+
+function buildHeaders() {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA
+  const environment = process.env.VERCEL_ENV || "development"
+  const result = [{
+    key: "X-App-Environment",
+    value: ["development", "preview", "production"].includes(environment) ? environment : "unknown",
+  }]
+  if (/^[a-f0-9]{40}$/.test(sha ?? "")) {
+    result.push({ key: "X-App-Revision", value: createHash("sha256").update(sha).digest("hex").slice(0, 16) })
+  }
+  return result
+}
 
 const DOCUMENT_SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -43,6 +56,7 @@ function isPreviewNoindex(env = process.env) {
     || env.SEARCH_INDEXING_ENABLED?.trim().toLowerCase() !== "true"
 }
 
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   serverExternalPackages: ["sharp", "pg"],
   images: {
@@ -66,6 +80,7 @@ const nextConfig = {
         headers: DOCUMENT_SECURITY_HEADERS,
       },
       ...PRIVATE_UTILITY_ROBOT_HEADERS,
+      { source: "/api/health", headers: buildHeaders() },
     ]
 
     if (isPreviewNoindex()) {

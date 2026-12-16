@@ -104,6 +104,7 @@ async function main() {
     )
     assert.deepEqual(identity, { path: data, name: "postgres", port })
     env.PORT = String(await unusedPort())
+    env.VERCEL_GIT_COMMIT_SHA = "ab".repeat(20)
     env.NEXT_PUBLIC_SITE_URL = env.AUTH_URL = `http://${host}:${env.PORT}`
     env.SEED_ADMIN_EMAIL = "editor@example.com"
     env.SEED_ADMIN_PASSWORD = random()

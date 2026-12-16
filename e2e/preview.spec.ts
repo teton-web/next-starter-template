@@ -1,3 +1,4 @@
+import { smoke } from "./smoke-helper"
 import { expect, test } from "@playwright/test"
 
 test("gated preview keeps indexing, ordinary provider settings and telemetry off", async ({ page, request }) => {
@@ -5,6 +6,7 @@ test("gated preview keeps indexing, ordinary provider settings and telemetry off
   page.on("request", (req) => {
     if (/\/(?:speed-)?insights\/|resend\.com|stripe\.com/.test(req.url())) outgoing.push(req.url())
   })
+  smoke("/articles/example", "preview")
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Protected review access" })).toBeVisible()
   await expect(page).toHaveURL(/\/site-gate/)

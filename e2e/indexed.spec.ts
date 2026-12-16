@@ -1,3 +1,4 @@
+import { smoke } from "./smoke-helper"
 import { expect, test, type Page } from "@playwright/test"
 import { fixtureConnection } from "../integration/fixture"
 import { signIn } from "./sign-in"
@@ -92,6 +93,7 @@ test("canonical pages, actual RSS XML, metadata, structured data and discovery u
     for (const endpoint of [article, content]) {
       expect((await editor.request.patch(endpoint, { data: { version: 1, status: "published" } })).status()).toBe(200)
     }
+    smoke("/articles/original", "production")
     await checkPage(page, "/about", title, "/icon-192.png")
     await checkPage(page, "/articles/original", title, "/icon-192.png")
     const schemas = await page.locator('script[type="application/ld+json"]').evaluateAll(nodes => nodes.map(node => JSON.parse(node.textContent!)))
