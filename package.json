@@ -105,7 +105,7 @@
     "react-image-crop": "^11.1.2",
     "react-resizable-panels": "^4.27.4",
     "recharts": "3.10.1",
-    "resend": "6.47.0",
+    "resend": "6.50.0",
     "sanitize-html": "^2.19.0",
     "server-only": "^0.0.1",
     "sharp": "0.35.6",
